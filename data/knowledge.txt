@@ -1,0 +1,106 @@
+自然数与正负数|0 是正数和负数的分界。相反意义的量可以用正负号区分。|zero negative ntol
+数轴与大小|先看原点、正方向和每格的大小。右边的数更大。|nline ndistance naxisop
+十进制与数位|相邻计数单位之间的进率是 10。从右向左每四位分一级。|nread nplace naddunit
+数的改写与近似数|改写单位可以保持大小不变。取近似数要看保留位的下一位。|nrewrite nround nreadround nroundunit
+小数的意义|0.1 表示十分之一。小数点向右移一位，数就变成原来的 10 倍。|ngrid nmove
+分数单位|把整体平均分成若干份，其中一份就是相应的分数单位。|funit nunitfill
+分数、小数与百分数|同一个数量可以用不同的形式表示。比较前先化成同一形式。|convert ncompare npercmul
+质数与合数|大于 1 的自然数中，恰好只有 1 和本身两个因数的是质数。|nprime nprimesum ntwin nfactors
+奇偶性|能被 2 整除的整数是偶数。两个奇数的和是偶数。|nodd noddsum
+整除与余数|被除数等于除数乘商再加余数。余数小于除数。|nnewdiv nmod nrem
+公因数与公倍数|公因数可以把各个数都整除。公倍数同时是各个数的倍数。|ngcd nlcm
+命题与反例|要否定“总是成立”，只需找一个符合前提的反例。|nrefute nsquare
+整数加减法|相同数位对齐。满十向前一位进一，退一当十。|nadd nsub
+整数乘除法|乘法可以表示相同加数的和。除法可以求份数或每份数。|nmul ndiv npartial ntens nzeroop
+小数加减法|小数点对齐。末尾补零不改变小数的大小。|decadd
+小数乘除法|乘法看两个因数一共有几位小数。除法中被除数和除数可以同时扩大相同倍数。|ndmul ndint nddiv ndivint
+四则运算顺序|有括号先算括号里面。先乘除后加减。同一级从左到右。|order nparen nchain
+交换律与结合律|加法或乘法可以交换次序、改变分组。连减可以减去两数之和。|nsum assoc nminuspair
+乘法分配律|两个数的和乘一个数，等于分别相乘再相加。这个等式能反过来用。|dist nexpand ncomp
+估算与比较|估算先找附近好算的数。比较时要留意估大还是估小。|nest nprod nfcompare
+分数与除法|把 a 平均分成 b 份，每份是 a/b。这里 b 不能为 0。|share ndfrac
+分数加减法|只有相同的分数单位才能直接相加减。先通分，再加减。|nsame ndiff nwholeminus nfcombine
+分数乘法|一个数乘几分之几，表示求这个数的几分之几。|nfint nfmul nfarea
+倒数与分数除法|两个数的积是 1，它们互为倒数。除以非零数等于乘它的倒数。|recip nfdiv nunitdiv nintegerdivide fchain
+分数四则混合|先认清运算顺序，再决定要通分还是约分。|nfracorder mixed nfmix fparen
+部分与整体|整体 × 所占分率 = 部分。先找谁是单位“1”。|of whole part unitone fold
+实际比率|合格率、出勤率的分母是相应的总数。写清取近似值的要求。|rate rateapprox
+增减变化|变化率以原量为标准。变化后占原量的 1 加或减去变化率。|left rise fall after before diffshare chain discountbase
+折扣的含义|八折付原价的 80%，省下 20%。实付和省下的钱加起来等于原价。|discount save sale saveamt rtwice
+利率、税率与利润率|利息看本金和期限。税款看计税金额。利润率要看题目指定的基准。|interest tax profit
+分段计费|看清每一段的起点和终点。分段算完再合计。|tier tariff claim claimback
+预算与优惠|先看优惠的使用条件，再比较实际要付的总价。|budget stack
+比与比值|两个数相除又叫这两个数的比。比的后项不能为 0。|simplify rval equalratio
+按比分配|把比的前后项看成份数。总量对应总份数，差对应份数差。|rknown rsum rtotal rdiff rrange ratioleft rcond concentrate
+连比与转化|有共同的量先统一份数。比可以转成分数，整体与部分要对应。|rlink samepart rchange rparts rreverse rtochange
+比例的基本性质|两个比相等可以写成比例。两个内项的积等于两个外项的积。|propeq mixture
+正比例|两个相关的量，当它们的比值一定时，成正比例。|direct directsolve dgraph
+反比例|两个相关的量，当它们的乘积一定时，成反比例。|inverse inversesolve
+统一比较标准|比较前先统一单位。路程相同时，速度越大，用时越少。|unitcmp speedratio
+用字母表示数量|用同一个字母表示同一个量。代入时保留原有的运算关系。|letter sub age
+等式的性质|等式两边同时加减同一个数，或乘除同一个非零数，仍然相等。|eq like both eqone eqpct
+份数与倍数|先确定一份是多少。几倍就是有几份。|multiple times summult
+单一量与总量|每份数 × 份数 = 总数。看清问题要求的是哪一种量。|unit pack piece divwhere
+和差与假设|先把两个不同的量想成相同，再用总量的变化恢复差别。|sumdiff chicken
+段数与次数|一根绳子每剪一次就多一段。是否封闭会改变端点的计数。|cut
+速度、时间和路程|匀速时，路程 = 速度 × 时间。路程和速度里的长度单位要一致。|travel return dog speedfall
+相遇与追及|相向而行，间距按速度和缩小。同向追及，间距按速度差缩小。|meet chase turnmeet
+工作总量与效率|工作总量 = 效率 × 时间。合作时要把同一时间内的工作量相加。|work schedule pump
+常用量与单位|先辨认测量对象，再想合适的单位和相邻单位间的进率。|chooseunit length mass money
+面积、体积与容积单位|长度单位的进率是 10 时，相应面积单位进率是 100，体积单位进率是 1000。|areaunit liter volumeunit land
+时刻与时长|时刻表示时间点。两个时刻之间经过的时间是时长。|time clock calendar clockcmp
+数对与位置|数对先写列再写行。移动时分别看列和行的变化。|point gpointspace gtranslate
+方向与距离|找准观测点。用方向、角度和距离描述另一个位置。|bearing gbearingback gbearingdraw
+比例尺|图上距离与实际距离的比叫比例尺。先统一长度单位。|scale gscalebig real map gmaptime gmaparea
+平移与旋转|平移看方向和距离。旋转看中心、方向和角度。|rotate grotrans gsweep grotaterect
+图形的放缩|对应边长按同一倍数变化。面积按边长倍数的平方变化。|zoom gzoomarea gzoomtest
+轴对称|对应点到对称轴的距离相等。对应点的连线垂直于对称轴。|gsymtest gsymfill symdraw
+从不同方向观察|从一个方向只能看见投影轮廓。重合的部分可能被挡住。|views gviewsmax gtop gside gbuild gidentify
+立体图形的展开|折叠后共边的面相邻。相对的面不能共边。|gnet gopp gvertex gcorner gnetbase gmaxvertex
+直线与位置关系|同一平面内不相交的两条直线互相平行。相交成直角的两条直线互相垂直。|gline gparallel gperp
+角的度量|角的大小取决于两条边张开的程度。平角为 180°，周角为 360°。|ganglemeasure gangleadd gangledraw
+三角形的边和角|任意两边之和大于第三边。三角形内角和为 180°。|gtri gisotri gangles gangratio gisoangle gwood
+底、高与面积|三角形面积 = 底 × 对应的高 ÷ 2。高必须垂直于底。|gtriarea gtriheight gdrawarea gsamebase gdiffarea
+四边形的面积|平行四边形面积是底乘高。梯形面积是上下底之和乘高再除以 2。|gparacoord gtrapezoid grhombus grectarea gsquarearea gpara gparadraw
+周长与边界|沿外边界走一圈的长度是周长。内部相接的边不计入外周长。|grectper gframe
+组合图形与拼接|可以用分割、平移或补全把复杂图形转成基本图形。|gcompound gpieces gpiecewidth gcutflat gtrianglepair gcuttri gtrapcompound gcutmax
+圆的周长与面积|直径是半径的 2 倍。周长是 πd，面积是 πr²。|gcirc gcircle gdrawcircle gcenter rearrange grearrbase gfillcircle
+圆弧与扇形|扇形占整圆的比例等于圆心角除以 360°。弧长不含两条半径。|gsector gsectors gsectordraw garcs gsemis groute gcompsemi gsectortri
+测量与估计|先选参照物，再确定单位和大致范围。|gmeasure gestimate
+长方体与正方体的体积|体积是底面积乘高。容积要用内部尺寸来算。|gcapacity gboxvol gblocks gcubevol gboxcapacity gcconepack
+棱长与表面积|先数清哪些棱或面需要计算。表面积是外表面面积之和。|gedge gopenbox gtie gjoin gthreefaces gcubesurf gboxsurf
+液面变化与排水|浸入水中的部分排开同体积的水。先检查有没有水溢出。|gwater gdisplace goverflow grange ginvert
+圆柱的展开与表面积|圆柱侧面沿高剪开，展开长方形的两边分别是底面周长和高。|gcnet gcwrap gcside gcopen carea gbottompaper gcwrapvol
+圆柱体积与容积|圆柱体积 = 底面积 × 高。体积与表面积的单位不同。|cvol cpath gcinside gccapacity ghollow gpacking gcslice gcrotate gcmax gcball
+圆锥与等底等高|圆锥体积是等底等高圆柱体积的三分之一。|gcone gconenet gconerotate carve gconecube gcratio gcequal gccombo gconesand gconehole
+基数、序数与大小|总数回答有几个，序数回答第几个。整数比大小先看位数。|nordinal nones nwholecmp
+凑十与破十|加法可以先凑成十，减法可以先从十里面减。|ntenadd ntensub
+表内乘除法|乘法把几个相同的数合起来。除法用乘法口诀反过来想。|nmultab ndivtab nrembasic
+多位数乘除法|先确定数位。试商后用乘法估计，再检查余数。|nmultidigit ndivtwo nquotzero
+因数与倍数的识别|两个非零自然数相乘，乘积是它们的倍数，它们是乘积的因数。|ndivtests ndivpairs
+分数的基本性质|分子和分母同乘或同除以相同的非零数，分数大小不变。|neqfraction npropermix npropertest nfcomparepair
+小数大小与精度|从高位逐位比较。取近似值要看保留位的下一位。|ndeccompare ndecround nrepeating ndecdivround
+平均数的意义|总量 ÷ 份数 = 平均数。合并两组时要合并总量和份数。|smean sbal scompare smissing smerge
+数据分类与整理|先看表头和单位。分类时每项数据只计一次。|smax ssum sgroup
+统计图的选择|比较数量看条形。观察变化看折线。部分占整体的比例看扇形。|schartkind bar
+扇形统计图|整圆表示 100%。占比相加为 1，圆心角相加为 360°。|pie spie sector
+多图对照|找出不同图中代表同一数量的项目。先对应总数，再对应各部分。|charts sconvert sgraphs
+折线统计图|先读横轴、纵轴和一格代表多少，再看各段增减。|sline strend sfillline stime
+数据支持的结论|区分图中已发生的事实与根据趋势做的推测。结论要写明范围。|spredict sclaim scomparegraphs ssuggest sstable sframe sthreshold
+随机现象|结果可能有多种。发生机会大也不保证一定发生。|schance sweather
+可能性的大小|每种基本结果等可能时，可以比较满足条件的结果数。|sball scount sfair scoprime
+频率与推断|试验次数较多时，可以用出现的比例估计可能性的大小。|strial
+图形递推|看每次增加了多少，找出重复计算的边或点。|tlinear tgrid tparity
+数表与对应|把变化前后的数放在同一行或列，观察差、倍数和位置。|tstep ttable tmap tfracrule
+周期规律|完整重复一轮的项数是周期。除尽时对应这一轮的最后一项。|tcycle
+分组与保证|按可能的结果分组。先考虑最不利的情况。|scale3 tpigeon
+有序列举|按固定次序列出所有情况，检查有无遗漏和重复。|tpairs toutfit
+最优安排|明确最小化的是等待时间、总时间还是总价，逐项比较可行方案。|tqueue tcook tcost tinvoice
+间隔与端点|在一条线段上，两端都计入时点数比间隔数多 1。|tplant
+重复与重叠|两组数量相加后，两组共有的部分多算了一次。|toverlap
+数学史与方法|把数学问题、解决问题的方法和相关背景联系起来。|history tconvert task
+切拼与等周长|切拼后面积守恒。周长相同的不同图形，面积可以不同。|gtrapcut gisoper
+旋转的角度|匀速转动时，经过的时间占一周时间的几分之几，转角就占 360° 的几分之几。|gwheel
+切割圆柱|一次切开会多出两个切面。先辨认切面形状，再根据尺寸求面积。|gcsaw gcslant gcaxial
+圆与组合图形|先分清直线和圆弧。正方形内最大圆的直径等于正方形的边长。|gcutcircle gbelt
+等量相减|两组里相同的部分可以同时去掉，差保持不变。|gballsum

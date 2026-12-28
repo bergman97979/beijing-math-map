@@ -1,0 +1,64 @@
+"""从题型卡和逐卷题号生成可离线阅读的静态索引。只依赖 Python 3。"""
+from pathlib import Path
+import json, re
+from collections import Counter
+
+root = Path(__file__).resolve().parents[1]
+data = root / 'data'
+read = lambda f: json.loads(f.read_text(encoding='utf-8'))
+links, cards, papers, ids = {}, [], [], set()
+knowledge = {}
+PRACTICE={'探索规律','推理与优化','数学文化'}
+for line in (data/'knowledge.txt').read_text(encoding='utf-8').splitlines():
+    if not line.strip(): continue
+    name, note, members = line.split('|')
+    for cid in members.split():
+        assert cid not in knowledge, cid
+        knowledge[cid] = (name,note)
+for file in sorted(data.glob('*map.json')):
+    for tag,target in read(file).items():
+        assert tag not in links or links[tag]==target, (tag,links.get(tag),target)
+        links[tag]=target
+for bank in ['num','app','geo','stat','special']:
+    for line in (data/(bank+'.txt')).read_text(encoding='utf-8').splitlines():
+        if not line.strip(): continue
+        cid,topic,name,cue,question,answer,check,*methods=line.strip().split('|')
+        assert re.fullmatch('[a-zA-Z][a-zA-Z0-9_-]*',cid) and cid not in ids, cid
+        ids.add(cid)
+        assert len(methods)>=2 and all([topic,name,cue,question,answer,check]),cid
+        variants=[]
+        for i,m in enumerate(methods):
+            title,steps,pitfall,risks=m.split('~')
+            steps=steps.split('^')
+            risks=risks.split('、')
+            assert all([*steps,*risks,title,pitfall]) and len(steps)>1, (cid,title)
+            variants.append(dict(title=title,steps=steps,pitfall=pitfall,risks=risks,key=cid+'-'+str(i)))
+        variants.sort(key=lambda v:len(v['risks']))
+        group={'num':0,'app':1,'geo':2,'stat':3,'special':0}[bank]
+        if bank=='special' and topic=='基本数量关系': group=1
+        if bank=='stat' and topic in PRACTICE: group=4
+        key,note=knowledge.get(cid,(topic,cue))
+        cards.append(dict(id=cid,g=group,topic=topic,name=name,key=key,note=note,cue=cue,q=question,a=answer,check=check,methods=variants))
+missing = ids - knowledge.keys()
+print('知识点补录',len(missing),' '.join(sorted(missing)))
+assert not (knowledge.keys()-ids),knowledge.keys()-ids
+assert not (links.values() and set(links.values())-ids),set(links.values())-ids
+for f in sorted((data/'raw').glob('*.json')):
+    for p in read(f):
+        assert p['url'].startswith('https://') and p['id'] not in {v['id'] for v in papers}
+        assert p['items'] and not (p['complete'] and p.get('extra'))
+        for row in p['items']:
+            num,description,tag=row
+            target=links.get(description,links.get(tag,tag))
+            assert target in ids, (p['id'],row,target)
+            row[2]=target
+        p['kind']='校卷' if p.get('extra') else ('指导卷' if '指导卷' in p['title'] else ('练习卷' if '练习' in p['title'] else '毕业期末'))
+        papers.append(p)
+papers.sort(key=lambda p:(-(p['year'] or 0),not p['complete'],p['id']))
+assert len({p['url'] for p in papers})==len(papers)
+used=set(x[2] for p in papers for x in p['items'])
+print('题型',len(ids),'有样本',len(used),'解法',sum(len(c['methods']) for c in cards),'知识点',len({c['key'] for c in cards}),'卷',len(papers),'整卷',sum(p['complete'] for p in papers),'分项',sum(len(p['items']) for p in papers),'区域',len({p['district'] for p in papers}))
+print('领域',Counter(c['g'] for c in cards))
+s=json.dumps(dict(cards=cards,papers=papers),ensure_ascii=False,separators=(',',':'))
+assert '</script' not in s.lower()
+(root/'data.js').write_text('window.BJ='+s+';\n',encoding='utf-8')
