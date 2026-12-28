@@ -69,9 +69,38 @@ assert set(choices)=={r[2] for p in papers for r in p['items'] if r[3]=='选择'
 for cid,v in choices.items():
     assert v['correct'] in list('ABCD') and len(v['options'])==len(set(v['options']))==4,cid
     assert all(isinstance(o,str) and o.strip() for o in v['options']),cid
+# Pair each annotated step with a unique row on its source paper.
+routes=read(data/'steps.json')
+examples=read(data/'examples.json')
+def validate(steps):
+    for i,(action,label,depends) in enumerate(steps,1):
+        assert action in list('读顺逆比找说') and label and all(1<=j<i for j in depends), (i,label,depends)
+assert len(examples)==len(cases)
+for i,(ex,case) in enumerate(zip(examples,cases),1):
+    assert ex['id']=='case'+str(i) and len(ex['steps'])==len(case['steps'])
+    validate(ex['steps'])
+    case['strategy']=ex
+def group_no(pid,no):
+    if pid=='xc2026' and no.startswith('卷二.'): return '卷二'
+    return re.split(r'[①-⑳(（]',no)[0]
+expected={}
+for p in papers:
+    for num,desc,cid,form in p['items']:
+        if form=='大题':
+            expected.setdefault((p['id'],group_no(p['id'],num)),[]).append(num)
+assert len(routes)==len(expected)
+for row in routes:
+    key=(row['paper'], row['no'])
+    assert expected.pop(key)==[s[0] for s in row['steps']], key
+    validate([s[1:] for s in row['steps']])
+    assert len(row['steps'])==1 or row.get('note'),key
+assert not expected
+print('大题题组',len(routes),'多分项',sum(len(r['steps'])>1 for r in routes),'分项',sum(len(r['steps']) for r in routes))
+
+
 used=set(x[2] for p in papers for x in p['items'])
 print('题型',len(ids),'有样本',len(used),'解法',sum(len(c['methods']) for c in cards),'知识点',len({c['key'] for c in cards}),'卷',len(papers),'整卷',sum(p['complete'] for p in papers),'分项',sum(len(p['items']) for p in papers),'区域',len({p['district'] for p in papers}))
 print('领域',Counter(c['g'] for c in cards))
-s=json.dumps(dict(cards=cards,papers=papers,cases=cases,choices=choices),ensure_ascii=False,separators=(',',':'))
+s=json.dumps(dict(cards=cards,papers=papers,cases=cases,choices=choices,routes=routes),ensure_ascii=False,separators=(',',':'))
 assert '</script' not in s.lower()
 (root/'data.js').write_text('window.BJ='+s+';\n',encoding='utf-8')

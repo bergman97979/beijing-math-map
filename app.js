@@ -109,12 +109,161 @@ const priority=['全部优先级','优先 · 毕业期末整卷','其次 · 其�
 
 const normCards=c=>c.sources.flatMap(x=>x.rows);
 for (const c of C){c.forms=uniq(normCards(c).map(r=>r[3]));c.major=bigGroup(c)}
-for(const c of cases){c.major=c.kind;c.search=normalize(c.kind+c.problem+c.name+c.signal);c.methods=[]}
+for(const c of cases){c.major=c.kind;c.search=normalize(c.kind+c.problem+c.name+c.signal+c.strategy.title+c.strategy.rule);c.methods=[]}
 let form='大题',sub='',g=-1,topic='',key='',sort='count',s='',level=-1,scope='all',cur,mode='map',from='',visible=[],focusPaper='',hide=false;
 let area='',yr='',priorityFilter='',pq='',paperForm='',dlg=$('#dialog'),selectedNo='',detailForm='',savedMapY=0;
 const sample=()=>scope==='all'?regular:strict;
 const mark=c=>c.id.startsWith('case');
 const sheetTitle=f=>fullLabels[f]||f;
+// A step describes the main task. Its references point to useful earlier results.
+const acts={
+ 读:['读图补数','要读数或补图？','先找行列、单位和同一类数据。补完后检查合计。','补图先对齐类别','表格与图、读写换算'],
+ 顺:['顺着算','从已知求结果？','写出题目要求的量和单位。从已知量出发，分段或分份算。','每份量 × 份数','合计、换算、求面积'],
+ 逆:['倒着推','已知结果求原数？','先写正向关系，圈出未知量。把最后一步反过来，或列方程。','部分 ÷ 对应占比','还原、求未知量'],
+ 比:['作比较','跟谁比？','先统一单位。问多百分之几，用差除以“比”后面的量。','差 ÷ 比较基准','判断够不够、比差距'],
+ 找:['找规律','哪一项没变？','先列前三项，看每次增量或循环。写出关系后，再换一项验证。','首项与每次增量','变化、循环、写通式'],
+ 说:['说明理由','凭什么成立？','给结论，引用具体数据，再说明联系。要推翻“一定”，找一个符合条件的反例。','结论、证据、理由','建议、反例、解释']
+};
+const actKeys=Object.keys(acts), symbols='①②③④⑤⑥⑦⑧⑨';
+const relations={
+ split:['分开做','各问都能从题干出发。','先拿最有把握的一问。','xc2026-5'],
+ chain:['接着算','后一步用到前一步。','把中间结果连同单位写在旁边。','hd2024-20'],
+ mix:['跳着做','一部分相连，其他可先做。','卡住时，先找能从题干直接下手的问。','cp2025-28'],
+ solo:['单分项','索引只有一个分项。','按题目要求选一个主要动作。','xc2026-1']
+};
+function relation(items){
+ if(items.length===1)return 'solo';
+ if(items.every(t=>!t.need.length))return 'split';
+ return items.slice(1).every((t,j)=>t.need.includes(j+1))?'chain':'mix';
+}
+const plans=window.BJ.routes.map(r=>{
+ const p=paper(r.paper),uid=p.id+'-'+(p.id==='tz2026'&&r.no==='四.2'?'iv-':'')+r.no.replace(/^.*\./,'').replace('卷二','part2');
+ const items=r.steps.map(([n,k,label,need])=>({n,k,label,need,row:p.items.find(a=>a[0]===n)}));
+ const tag=relation(items),seq=items.map(t=>t.k).join('');
+ const title=nameOf(p)+' · '+r.no;
+ const kw=normalize([title,p.title,seq,...items.map(t=>acts[t.k][0]),...items.flatMap(t=>[t.label,t.row[1],indexed.get(t.row[2]).name])].join(' '));
+ return {uid,p,items,tag,seq,title,kw,no:r.no,note:r.note};
+});
+const byPlan=new Map(plans.map(q=>[q.uid,q]));
+const byStep=new Map(plans.flatMap(q=>q.items.map(o=>[q.p.id+'/'+o.n,q])));
+const worked={
+ 'cp2025-28':{tag:'先求总量，再换基准比较',links:['cp2026-28'],what:'电瓶车 48 人，占 30%。私家车 72 人。公交车占 15%。步行 16 人，占 10%。',
+  lines:['48 ÷ 30% ＝ 160 人。也可以用 16 ÷ 10% 验算。','私家车占 72 ÷ 160 ＝ 45%。公交车有 160 × 15% ＝ 24 人。','（72 − 48）÷ 48 ＝ 50%。直接读两根柱子就够了。','例如，乘私家车的有 72 人。建议路程合适、有公交线路的同学改乘公交。'],
+  tip:'没算出 160 人，也能用 72 和 48 做第③项。分母选 48，不能选总人数。'},
+ 'cp2026-28':{tag:'先求总量，再换基准比较',links:['cp2025-28'],what:'足球 30 人，占 25%。篮球 36 人，羽毛球 30 人。',
+  lines:['30 ÷ 25% ＝ 120 人。','篮球占 36 ÷ 120 ＝ 30%。乒乓球有 120 − 36 − 30 − 30 ＝ 24 人。','（36 − 30）÷ 30 ＝ 20%。足球人数是比较的基准。'],
+  tip:'第③项不需要 120。比较的是篮球和足球，直接用题给的 36 和 30。'},
+ 'xc2026-5':{tag:'同一组尺寸，体积和面积分开算',links:['hd2023-24'],what:'长方体长 6 厘米，宽和高都是 3 厘米。沿宽的方向挖去直径 4 厘米的半圆柱。取 π≈3.14。',
+  lines:['6 × 3 × 3 − 3.14 × 2² × 3 ÷ 2 ＝ 35.16 立方厘米。','前后两面共（6 × 3 − 3.14 × 2² ÷ 2）× 2 ＝ 23.44 平方厘米。'],
+  tip:'前后两个面可以单独算。画出长方形和半圆，标出半径 2 厘米。'},
+ 'hd2024-20':{tag:'先求净重，再求倍数',links:['xc2024-25'],what:'妈妈抱着宝宝重 63 千克，妈妈单独重 58.5 千克。',
+  lines:['63 − 58.5 ＝ 4.5 千克。这是宝宝的体重。','58.5 ÷ 4.5 ＝ 13。妈妈的体重是宝宝的 13 倍。'],
+  tip:'先把 4.5 千克写在第二个算式的除数位置。验算时用 4.5 × 13 加上 4.5，应得到 63。'}
+};
+const twins=[['cp2025-28','cp2026-28','比较多百分之几'],['hd2026-6','sy2026-30','用样本估总体'],['dc2025-6','fs2025-25','dx2023-30','解释或提建议']];
+const actionBadge=k=>`<b class="actionIcon ac${actKeys.indexOf(k)}">${k}</b>`;
+const uidOf=p=>p?'#steps/'+p.uid:'#map';
+const miniSeq=seq=>`<span class="miniSeq">${join([...seq],k=>actionBadge(k))}</span>`;
+const uses=ns=>ns.length?'用 '+ns.map(n=>symbols[n-1]).join('、'):'可先做';
+const planLink=(id,label)=>`<a href="#steps/${id}">${esc(label||byPlan.get(id).title)} ${I('right',13)}</a>`;
+function comboPicture(r){
+ const xy=[[18,13],[57,13],[96,13]];
+ return `<svg class="comboPic" aria-hidden="true" viewBox="0 0 112 26" width="112" height="26">${join(xy,([x,y],i)=>`<circle cx="${x}" cy="13" r="11" fill="currentColor" opacity=".12"/><text x="${x}" y="17.5" text-anchor="middle" font-size="13" font-weight="650" fill="currentColor">${i+1}</text>${i<2&&(r==='chain'||r==='mix'&&!i)?`<path d="M${x+12} 13h14m-4 -4 4 4 -4 4" fill="none" stroke="currentColor" stroke-width="1.6"/>`:''}`)}</svg>`;
+}
+function planStat(){
+ const complete=plans.filter(q=>q.p.complete&&q.items.length>1);
+ const raw=new Set(complete.map(q=>q.items.map(t=>t.row[2]).join('/'))).size;
+ return `<div class="read"><h3>为什么只记动作</h3><p>26 份整卷中有 ${complete.length} 组含多个分项。按旧考法编号逐一串联，可得到 ${raw} 种不同顺序。这里把每项归到一个主要动作，再看哪些结果可以接着用。</p>
+ <h3>小问怎么分组</h3><p>同卷同题号放在一起。2026 西城卷二按同一任务合并。2025 丰台第 34、35 题共用材料，仍各保留题号。一问也可能拆成两个分项，例如补扇形图和补条形图。</p>
+ <p>所有资料中有 ${plans.length} 组大题，${plans.filter(q=>q.items.length>1).length} 组有多个分项。动作和先后顺序是备课建议。箭头表示一种可行解法会用到的结果。其他解法可能绕开这一步。</p>
+ <h3>统计图的三个数字</h3><p>26 份整卷中，10 份含“双图反求总数”或“双图交叉补缺”任一考法。逐题看，有 7 份先反求总量，再补图或补数。补图包括只补条形图的情形。再比较多百分之几、最后给建议的完整四步只见于昌平 2025 第 28 题。</p><p>统计按卷去重。节选、校卷和原创例题不计入这三个数字。</p></div>`
+}
+function chartFamilies(){
+ const compare=`<table class="pair"><thead><tr><th>套用同一步</th><th>昌平 2025 · 出行</th><th>昌平 2026 · 球类</th></tr></thead><tbody><tr><th>求总人数</th><td>48 ÷ 30% ＝ 160</td><td>30 ÷ 25% ＝ 120</td></tr><tr><th>补图</th><td>45%，24 人</td><td>30%，24 人</td></tr><tr><th>多百分之几</th><td>24 ÷ <b>48</b> ＝ 50%</td><td>6 ÷ <b>30</b> ＝ 20%</td></tr><tr><th>提建议</th><td>用出行数据支持</td><td>没有这一问</td></tr></tbody></table>`;
+ return `<details class="family" open><summary>同样的前两步，后面怎么变？</summary>
+ <p>26 份整卷里，7 份先反求总量再补图。看下一项问什么。</p>
+ ${join(twins,arr=>`<div><strong>${arr.at(-1)}</strong><div>${join(arr.slice(0,-1),id=>planLink(id,nameOf(byPlan.get(id).p)))}</div></div>`)}
+ <small>四步齐全的仅见昌平 2025 第 28 题。</small>
+ <details class="compareYears"><summary>并排看昌平两年的第 28 题</summary>${compare}<p>两年都是拿两类人数的差，除以“比”后面的那一类人数。</p></details></details>`;
+}
+function stepDisplay(q){
+ const demo=worked[q.uid], near=plans.filter(v=>v.uid!==q.uid&&v.seq===q.seq&&v.items.length>1);
+ const chart=twins.some(a=>a.includes(q.uid));
+ const heading=demo?.tag||q.items.map(t=>t.label).slice(0,2).join(' · ')+(q.items.length>2?'…':'');
+ return `<div class="planTitle"><div><div class="planMeta">${q.title}　/　${origin(q.p)}</div><h2>${heading}</h2></div><span>${relations[q.tag][0]}</span></div>
+ ${demo?`<p class="knownData"><b>题给条件</b>　${demo.what}</p>`:''}
+ <div class="stepRows">${join(q.items,(a,j)=>`<div class="oneStep">
+ <div class="stepNum">${symbols[j]}</div>
+ <div><div class="stepWhat">${actionBadge(a.k)}<a href="#card/${a.row[2]}/${encodeURIComponent('大题')}">${esc(a.label)} ${I('right',13)}</a><small class="${a.need.length?'carry':''}">${uses(a.need)}</small></div>
+ <p>${esc(demo?demo.lines[j]:a.row[1])}</p></div></div>`)}</div>
+ <div class="takeaway"><b>${demo?'得分提醒':q.items.length>1?'做题顺序':'下笔前'}</b><span>${esc(demo?.tip||q.note||acts[q.items[0].k][2])}</span></div>
+ <div class="jumpLinks"><a href="#papers/${q.p.id}/${encodeURIComponent(q.items[0].n)}">定位原卷题号 ${I('right',13)}</a>${ext(q.p.url,'查看来源')}${demo?.links.map(id=>planLink(id,'对照 '+byPlan.get(id).title)).join('')||''}</div>
+ ${chart?chartFamilies():near.length?`<div class="jumpLinks"><strong>动作顺序相同</strong>${join(near.slice(0,4),v=>planLink(v.uid))}</div>`:''}`
+}
+
+function planHeader(tab){
+ return `<section class="intro plansIntro"><div><h1>北京小学数学<span>大题拆解</span></h1><p>先看每一问要做什么，再看它能用上哪一问的结果。</p></div>
+ <div class="actions"><a class="smallBtn" href="#mind/steps">${I('map',16)} 看简图</a>${ctrl('planInfo','','统计口径','smallBtn')}<a class="primary" href="#study/0">按知识点查题 ${I('right',14)}</a></div></section>
+ <div id="examNav">${sectionNames.map((f,i)=>`<button data-do="openForm" data-v="${i}" class="${i===0?'chosen':''}">${sheetTitle(f)}${i===0?'<span>重点</span>':''}</button>`).join('')}</div>
+ <div class="studyModes"><a href="#map" class="${tab==='home'?'on':''}">解题方法</a><a href="#steps/list" class="${tab==='list'?'on':''}">按原卷拆题</a><a href="#study/0">考法详表</a></div>`
+}
+function planHome(which='mix',act=''){
+ if(!['split','chain','mix'].includes(which))which='mix';
+ const q=byPlan.get(relations[which][3]);
+ const focus=actKeys.indexOf(act);
+ const lead=focus<0?'':`<div class="actHint">${actionBadge(act)}<div>${acts[act][2]}<br><a href="#steps/list/a${focus}">查原卷中的“${acts[act][0]}” ${I('right',12)}</a></div></div>`;
+ $('#main').innerHTML=planHeader('home')+`<div class="introPlans"><div class="planLeft">
+ <section class="panel planPanel"><h2><em>1</em>这一问要做什么？</h2>
+ <div class="sixActs">${join(actKeys,(k,i)=>`<a href="#steps/home/${which}/${i===focus?'':i}" class="${focus===i?'on':''}">${actionBadge(k)}<span><b>${acts[k][0]}</b><small>${acts[k][1]}</small></span></a>`)}</div>${lead}</section>
+ <section class="panel planPanel"><h2><em>2</em>上一问卡住，下一问能做吗？</h2>
+ <div class="relationList">${join(['split','chain','mix'],r=>`<a class="${r===which?'on':''}" href="#steps/home/${r}/${focus<0?'':focus}">${comboPicture(r)}<div><b>${relations[r][0]}</b><p>${relations[r][1]}</p></div>${I('right',16)}</a>`)}</div>
+ <div class="relHint">${relations[which][2]} <a href="#steps/list/${which}">查看同类 ${I('right',12)}</a></div></section>
+ <section class="panel planPanel transfer"><h2>换个情境，方法还能用吗？</h2>${join([14,17,18],j=>{const c=cases[j-1];return `<a href="#case/${c.id}"><span><strong>${c.strategy.title}</strong><small>${c.strategy.rule}</small></span>${I('right',16)}</a>`})}</section></div>
+ <article class="panel planPanel featuredPlan"><div class="planKicker"><b>原卷示范</b>${planLink(q.uid,'打开原题拆解')}</div>${stepDisplay(q)}</article></div>`
+}
+let planScope='main',planFilter='multi',planQuery='';
+const filterNames={multi:'多分项',split:'分开做',chain:'接着算',mix:'跳着做',solo:'单分项',all:'全部大题'};
+function planListView(criterion,keep=false){
+ planFilter=Object.hasOwn(filterNames,criterion)||/^a[0-5]$/.test(criterion)?criterion:'multi';
+ if(!keep){planScope='main';planQuery=''}
+ $('#main').innerHTML=planHeader('list')+`<section class="panel routeBank">
+ <div class="planInputs"><div class="search">${I('search',20)}<input type="search" id="planSearch" aria-label="搜索大题" placeholder="搜地区、题号或线索，如「占比」" value="${esc(planQuery)}"></div>
+ <select id="planScope" aria-label="资料范围">${join([['main','26 份整卷'],['strict','16 份毕业期末主卷'],['all','全部资料（含节选）']],([v,t])=>option(v,t,planScope))}</select>
+ <select id="planFilter" aria-label="题组筛选">${join(Object.entries(filterNames),([v,t])=>option(v,t,planFilter))}<optgroup label="按包含的动作">${join(actKeys,(k,i)=>option('a'+i,acts[k][0],planFilter))}</optgroup></select></div>
+ <p id="planCount"></p><div id="planList"></div></section>`;
+ routeResults();
+}
+function routeResults(){
+ const all=plans.filter(q=>planScope==='all'||(planScope==='strict'?q.p.priority===1:q.p.complete));
+ const f=planFilter;
+ const chosen=all.filter(q=>(f==='all'||q.tag===f||f==='multi'&&q.tag!=='solo'||/^a[0-5]$/.test(f)&&q.seq.includes(actKeys[+f[1]]))&&planQuery.trim().split(/\s+/).every(x=>q.kw.includes(normalize(x))));
+ const count=k=>all.filter(q=>q.tag===k).length;
+ $('#planCount').innerHTML=`<b>找到 ${chosen.length} 组</b> <span>所选范围内，多分项共 ${all.length-count('solo')} 组</span> ${join(['split','chain','mix'],r=>ctrl('planPick',r,relations[r][0]+' '+count(r),r===planFilter?'on':''))} ${ctrl('planReset','','重置')}`;
+ $('#planList').innerHTML=join(chosen,q=>`<a class="planRow" href="${uidOf(q)}"><div><b>${q.title}</b><small>${origin(q.p)} · ${relations[q.tag][0]}</small></div><div>${miniSeq(q.seq)}<p>${join(q.items,(o,j)=>(j?'　':'')+symbols[j]+esc(o.label))}</p></div>${I('right',16)}</a>`)||'<div class="empty">当前筛选范围没有匹配项。可切换到全部资料，或清空关键词。</div>';
+}
+function planDetail(q){
+ const siblings=plans.filter(v=>v.p===q.p&&v!==q);
+ $('#main').innerHTML=`<div class="standalone"><div class="pathLinks"><a href="#map">${I('back',15)} 解题方法</a><a href="#steps/list/keep">按原卷拆题</a>${ctrl('printPlan','','打印本题','smallBtn')}</div>
+ <article class="panel planPanel">${stepDisplay(q)}
+ <p class="planFoot">序号按索引分项标注，可能细于卷面小问。依赖表示建议复用的结果。点动作旁的文字可看同类解法。</p></article>
+ ${siblings.length?`<div class="panel planPanel also"><h3>同卷其他大题</h3>${join(siblings,v=>planLink(v.uid,v.no+'　'+v.items[0].label))}</div>`:''}</div>`;
+ document.title=q.title+' · 大题拆解';
+}
+function goPlan(parts){
+ const [,target,filter,num]=parts;
+ clearMap();
+ if(target==='list'){
+  if(filter==='keep'){planListView(planFilter,true)}
+  else planListView(filter);
+ }else if(byPlan.has(target))planDetail(byPlan.get(target));
+ else planHome(filter,num?actKeys[Number(num)]:'');
+}
+function exerciseStrategy(c){
+ const d=c.strategy;
+ return `<div class="caseSummary"><strong>${d.rule}</strong>${join(d.steps,([k,label,need],j)=>`<div>${symbols[j]} ${actionBadge(k)} <span>${label}</span><small>${uses(need)}</small></div>`)}<a href="#map">查看六个动作和三种顺序 ${I('right',12)}</a></div>`
+}
+
+
 function score(){
  const pool=sample();
  for(const c of C){
@@ -144,8 +293,8 @@ function tree(){
  $('#examNav').innerHTML=sectionNames.map(f=>ctrl('form',f,sheetTitle(f)+(f==='大题'?'<span>重点</span>':''),form===f?'chosen':'')).join('');
  const branches=big?kinds:G;
  const selected=big?sub:G[g];
- $('#tree').innerHTML=`<div class="treeTitle"><h2>${big?'大题分类 · 考法数':'按知识找题'}</h2>${ctrl('guide','',I('help',16),'tool','数据说明')}</div>
- <div class="branches">${ctrl('root','',I('map')+(big?'全部大题':'全部知识')+'<small>'+rows.length+'</small>',!selected?'root current':'root')}
+ $('#tree').innerHTML=`<div class="treeTitle"><h2>${big?'大题分类':'按知识找题'}</h2>${ctrl('guide','',I('help',16),'tool','数据说明')}</div>
+ ${big?'<a class="toBasics" href="#map">← 回到大题拆解</a>':''}<div class="branches">${ctrl('root','',I('map')+(big?'全部大题':'全部知识')+'<small>'+rows.length+'</small>',!selected?'root current':'root')}
  ${branches.map((name,i)=>{
  let on=selected===name,part=rows.filter(c=>big?c.major===name:c.g===i);
  if(!big&&!part.length)return '';
@@ -175,14 +324,14 @@ function draw(keep=false){
  <div class="chips">${join([[-1,'全部'],[4,'高频'],[3,'中频'],[2,'低频'],[1,'补充'],[0,'待补']],([v,l])=>ctrl('lv',v,l,v===level?'chosen':''))}</div>
  <div class="fine">${form==='判断'?'仅 1 份节选见独立判断题':(examples?examples+' 道综合题 · ':'')+(visible.length-examples)+' 种考法'} ${ctrl('guide','','统计说明 '+I('help',13))}</div>`;
  const old=$('#list').scrollTop;
- $('#list').innerHTML=visible.length?join(visible,c=>`<button class="result ${cur===c?'active':''}" data-do="pick" data-v="${c.id}">${mark(c)?`<div class="row"><span class="badge f1">原创综合题</span><small>${c.steps.length} 问 · 两种思路</small></div><strong>${esc(c.name)}</strong><p>${c.kind} · ${c.keys.length} 个相关考法</p>`:`<div class="row"><span>${rank(c)} ${c.n} / ${total} 卷</span><small>${c.methods.length} 种解法</small></div><strong>${esc(c.name)}</strong><p>${big?esc(c.major):esc(c.topic)} · ${esc(c.key)}</p>`}</button>`):`<div class="empty">${level===4&&best/total<.5?'本类最高为 '+best+' / '+total+' 卷，未达到 50%。':level===3&&best/total<.25?'本类最高为 '+best+' / '+total+' 卷，未达到 25%。':'当前条件下没有找到考法。'}<br>${level!==-1?ctrl('lv','-1','看全部频次','smallBtn')+'　':''}${ctrl('root','','清除筛选','primary')}</div>`;
+ $('#list').innerHTML=visible.length?join(visible,c=>`<button class="result ${cur===c?'active':''}" data-do="pick" data-v="${c.id}">${mark(c)?`<div class="row"><span class="badge f1">原创综合题</span><small>${c.steps.length} 问 · 两种思路</small></div><strong>${esc(c.strategy.title)}</strong><p>${c.kind} · ${c.keys.length} 个相关考法</p>`:`<div class="row"><span>${rank(c)} ${c.n} / ${total} 卷</span><small>${c.methods.length} 种解法</small></div><strong>${esc(c.name)}</strong><p>${big?esc(c.major):esc(c.topic)} · ${esc(c.key)}</p>`}</button>`):`<div class="empty">${level===4&&best/total<.5?'本类最高为 '+best+' / '+total+' 卷，未达到 50%。':level===3&&best/total<.25?'本类最高为 '+best+' / '+total+' 卷，未达到 25%。':'当前条件下没有找到考法。'}<br>${level!==-1?ctrl('lv','-1','看全部频次','smallBtn')+'　':''}${ctrl('root','','清除筛选','primary')}</div>`;
  $('#list').scrollTop=keep?old:0;
  detail();
 }
 function rel(c){return `<a href="#card/${c.id}/${encodeURIComponent(c.forms.includes(form)?form:'全部')}" class="rel">${esc(c.name)}${I('right',14)}</a>`}
 function detailHead(path){
  return `<div class="detailTop"><div class="bread">${ctrl('back','',I('back',20),'mback','返回列表')}${path}</div><div class="tools">${ctrl('print','',I('print',19),'tool','打印本页')}</div></div>
- <div class="detailBody">${from?ctrl('sourceBack','',I('back',15)+' 返回'+(from.startsWith('#mind')?'思维导图':'试卷索引'),'linkBack'):''}`;
+ <div class="detailBody">${from?ctrl('sourceBack','',I('back',15)+' 返回'+(from.startsWith('#mind')?'思维导图':from.startsWith('#papers')?'试卷索引':'大题拆解'),'linkBack'):''}`;
 }
 const toggle=()=>ctrl('hide','',I('eye',16)+(hide?' 查看解法':' 先自己做'));
 const reveal=()=>ctrl('hide','','查看解法与验算','primary reveal');
@@ -192,11 +341,11 @@ function refs(rows){
 }
 function caseView(c){
  const rows=P.map(p=>({p,rows:p.items.filter(r=>c.keys.includes(r[2])&&r[3]==='大题')})).filter(x=>x.rows.length);
- return `${detailHead(ctrl('form','大题','大题')+I('right',14)+ctrl('group',kinds.indexOf(c.kind),c.kind))}<div class="heading"><h2>${esc(c.name)}</h2><span class="badge f1">综合题</span></div>
+ return `${detailHead(ctrl('form','大题','大题')+I('right',14)+ctrl('group',kinds.indexOf(c.kind),c.kind))}<div class="heading"><h2>${esc(c.strategy.title)}</h2><span class="badge f1">综合题</span></div>
  <div class="keyline">${ctrl('refs','','相关大题出处 · '+rows.length+' 份资料 '+I('down',14))}</div>
- <div class="rule"><b>第一步</b><span>${math(c.signal)}</span></div>
+ ${exerciseStrategy(c)}
  <section class="example"><div class="row"><b>原创例题 · ${c.steps.length} 问</b>${toggle()}</div>
- <div class="problem">${math(c.problem).replace(/([①②③④])/g,'<br>$1')}</div>${c.table?tableOf(c.table):''}</section>
+ <h3 class="storyName">${esc(c.name)}</h3><div class="problem">${math(c.problem).replace(/([①②③④])/g,'<br>$1')}</div>${c.table?tableOf(c.table):''}</section>
  <div class="solves ${hide?'hidden':''}"><div class="row subhead"><h3>逐问解答</h3><small>${c.kind}</small></div>
  <div class="answerSteps">${join(c.steps,(t,i)=>`<div><b>${i+1}</b><span>${math(t.replace(/^[①②③④]\s*/,''))}</span></div>`)}</div>
  <h3 class="spacer">换一种思路</h3><p class="idea">${math(c.other)}</p><div class="danger"><b>易错点</b> ${math(c.pit)}</div>
@@ -218,6 +367,7 @@ function detail(){
  <div class="heading"><h2>${esc(c.name)}</h2>${rank(c)}</div>
  <div class="keyline">${ctrl('refs','',sheetTitle(f)+' · '+c.n+' / '+sample().length+' 套整卷 · '+show.length+' 份资料 '+I('down',14))}</div>
  ${f!=='全部'?`<div class="examcue"><b>${sheetTitle(f)}怎么考</b>${hit?esc(hit[1]):''}<div>${esc(f==='大题'?ways[c.major]:formTips[f])}</div></div>`:''}
+ ${f==='大题'&&hit?'<div class="caseSource">'+planLink(byStep.get(exact[0].p.id+'/'+hit[0]).uid,'看这组原卷小问怎么接')+'</div>':''}
  <div class="rule"><b>怎么认</b><span>${math(c.cue)}</span></div>
  <details class="note"><summary>知识点　${esc(c.key)}</summary>${math(c.note)}</details>
  ${otherForms.length?'<div class="swap">还考过 '+join(otherForms,t=>ctrl('switchForm',t,sheetTitle(t)))+'</div>':''}
@@ -230,7 +380,7 @@ function detail(){
  <div class="methods">${join(c.methods,(m,i)=>method(c,m,i))}</div>
  <div class="check"><div><b>答案</b><span>${choice?choice.correct+'　':''}${math(c.a)}</span></div><div><b>验算</b><span>${math(c.check)}</span></div></div>
  </div>${hide?reveal():''}
- ${related.length?'<section class="near"><h3>放进综合大题怎么考？</h3>'+join(related,x=>`<a class="rel" href="#case/${x.id}">${esc(x.name)}${I('right',14)}</a>`)+'</section>':''}
+ ${related.length?'<section class="near"><h3>放进综合大题怎么考？</h3>'+join(related,x=>`<a class="rel" href="#case/${x.id}">${esc(x.strategy.title)}${I('right',14)}</a>`)+'</section>':''}
  ${siblings.length?`<section class="near"><h3>同一知识点，还会怎么问？</h3>${join(siblings,rel)}</section>`:''}
  ${refs(exact)}</div>`;
 }
@@ -256,6 +406,7 @@ function showPapers(){
  <h2>${esc(p.title)}</h2><p>${esc(p.coverage)}</p><p>${sample().includes(p)?'本卷计入当前考频。':'本资料不计入当前考频。'} 题号下方是考法摘要，点开可看同类例题。</p>
  ${p.additional?.length?'<div class="altLinks">'+join(p.additional,(l,i)=>ext(l,'其他来源 '+(i+1)))+'</div>':''}
  <div class="paperTabs">${ctrl('filterRow','','全部 '+p.items.length,paperForm?'':'chosen')}${join(sectionNames.slice(0,-1).filter(x=>p.items.some(r=>r[3]===x)),x=>ctrl('filterRow',x,sheetTitle(x)+' '+p.items.filter(r=>r[3]===x).length,paperForm===x?'chosen':''))}</div></div>
+ ${plans.some(q=>q.p===p)&&(!paperForm||paperForm==='大题')?'<div class="paperPlans"><b>整题拆解</b>'+join(plans.filter(q=>q.p===p),q=>planLink(q.uid,q.no))+'</div>':''}
  <div class="sheet"><div><b>题号</b><b>考法摘要</b><b>对应考法</b></div>
  ${join(hits(p),([no,desc,id,f])=>`<a href="#card/${id}/${encodeURIComponent(f)}" class="${selectedNo===no?'pointed':''}"><b>${esc(no)}<small>${sheetTitle(f)}</small></b><span>${esc(desc)}</span><span>${esc(indexed.get(id).name)} ${I('right',13)}</span></a>`)}</div>`:'<div class="empty">换一个地区或关键词试试。</div>';
  $('#paperView').scrollTop=0;
@@ -273,7 +424,7 @@ function guide(){
  modal('范围、考频和易错点',`<div class="read"><h3>按课改时间划分</h3>
  <p>${ext('https://hudong.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html','2022 版义务教育数学课程标准')} 于 2022 年秋季执行。${ext('https://www.beijing.gov.cn/zhengce/gfxwj/sj/202209/t20220908_2811104.html','北京实施办法')} 自 2022–2023 学年度施行。这里从 2023 年夏季六年级毕业卷开始。新课标实施和各年级教材更换有时间差。</p>
  <p>优先看 ${strict.length} 套可核全部题型的毕业、期末主卷，再看 ${regular.length-strict.length} 套指导、练习、样卷和质量监测整卷。另有 ${P.length-regular.length-1} 份节选及一份署名清华附小的拓展卷。署名未经学校确认。卷面、重排版本和可见页数见索引。${ctrl('coverage','','查看覆盖表','smallBtn')}</p>
- <h3>两条查找路线</h3><p>按试卷上的选择、填空、判断、口算、计算、解方程、作图操作、大题备考。优先按印刷分区归类，混合区按子问要求拆开。只在选择题里判断对错，仍归选择题。独立判断题目前仅见房山 2023 节选。</p>
+ <h3>大题拆解</h3><p>先分清每一问的主要动作，再找可复用的结果。按分项显示，可能比印刷小问更细。顺序是教学建议。<a href="#mind/steps">打开简图</a></p><h3>两条查找路线</h3><p>按试卷上的选择、填空、判断、口算、计算、解方程、作图操作、大题备考。优先按印刷分区归类，混合区按子问要求拆开。只在选择题里判断对错，仍归选择题。独立判断题目前仅见房山 2023 节选。</p>
  <p>另可沿五个知识分支找考法。${C.length} 种考法中，${C.filter(x=>x.forms.length).length} 种有本期试卷记录，其他为基础补充。考法可出现在多种题型里。大题分组按小问的主要考法整理。复合题可能涉及更多知识点。</p>
  <h3>考频怎么读</h3><p>分子是以当前问法考过这个考法的整卷数。同卷重复只计一次。分母是所选整卷总数（当前 ${sample().length} 套），包括没有设置这种题型的卷子。</p>
  <p>至少 50% 标高频，至少 25% 且低于 50% 标中频，其余有整卷命中的为低频。大题分得较细，单个考法可能都不到 50%。选“考频优先”可按出现卷数排序。仅补充卷表示只在范围外的资料出现。待补样本表示暂无命中。样本分布不均，不能代表全市出题概率。</p>
@@ -287,8 +438,16 @@ let zoom=1,scene=null;
 const topicList=i=>uniq(C.filter(c=>c.g===i).map(c=>c.topic));
 function topicHref(i,t){return '#mind/'+i+'/'+topicList(i).indexOf(t)}
 const inside=(t,k)=>C.filter(c=>c.topic===t&&(!k||c.key===k));
-const names=['总图',...G,'按题型'];
+const names=['总图',...G,'按题型','大题拆解'];
 function graphSpec(parts){
+ if(parts[1]==='steps'){
+  const sets=[['从哪下手',['读','顺','逆']],['要下什么结论',['比','找','说']]];
+  return {root:'大题怎么拆',subtitle:'六个动作 · 三种顺序',index:7,branches:[
+   ...sets.map(([label,a],j)=>({label,tone:j,url:'#map',children:a.map(k=>({label:acts[k][0]+' · '+acts[k][1],url:'#steps/home/mix/'+actKeys.indexOf(k)}))})),
+   ...['split','chain','mix'].map((key,j)=>({label:relations[key][0],url:'#steps/home/'+key,tone:j+2,children:[{label:relations[key][1],url:uidOf(byPlan.get(relations[key][3]))},{label:'查看这类原卷题组',url:'#steps/list/'+key}]}))
+  ]};
+ }
+
  const i=Number(parts[1]),t=topicList(i)[Number(parts[2])];
  if(parts[1]==='exam'&&kinds[Number(parts[2])]){
   const kind=kinds[Number(parts[2])], a=C.filter(c=>c.forms.includes('大题')&&c.major===kind);
@@ -299,7 +458,7 @@ function graphSpec(parts){
   return {root:'按试卷题型备考',subtitle:'八种问法',index:6,branches:sectionNames.slice(0,-1).map((f,j)=>{
    const a=C.filter(c=>c.forms.includes(f));
    const labels=f==='大题'?kinds:G.filter((_,x)=>a.some(c=>c.g===x));
-   return {label:sheetTitle(f),url:'#study/'+j,tone:j%5,children:labels.map(x=>({label:x,url:f==='大题'?'#mind/exam/'+kinds.indexOf(x):'#study/'+j+'/'+G.indexOf(x),count:a.filter(c=>f==='大题'?c.major===x:c.g===G.indexOf(x)).length}))}
+   return {label:sheetTitle(f),url:j===0?'#map':'#study/'+j,tone:j%5,children:labels.map(x=>({label:x,url:f==='大题'?'#mind/exam/'+kinds.indexOf(x):'#study/'+j+'/'+G.indexOf(x),count:a.filter(c=>f==='大题'?c.major===x:c.g===G.indexOf(x)).length}))}
   })};
  }
  if(i>=0&&i<5&&t){
@@ -416,9 +575,9 @@ function applyZoom(center=false){
 function mindPage(parts){
  let data=graphSpec(parts),small=innerWidth<760;scene={...(small?smallGraph(data):diagram(data)),small,data,hash:location.hash};zoom=1;
  $('#main').innerHTML=`<section class="intro"><div><h1>思维导图<span>${esc(data.root)}</span></h1>
- <p>${data.index===0?(small?'点五个分支，逐层展开专题、知识点和考法。':'从中心读到专题，点分支进入下一张图。数字为考法数。'):data.parent==='#mind/exam'?'点知识点筛选大题。点最外层考法，查看例题、解法和原卷题号。':data.index===6?'点大题类别展开分图。点其他题型进入备考列表。数字为考法数。':data.parent==='#mind'?'点专题或知识点展开具体考法。右侧数字为考法数。':'点最外层考法，查看例题和解法。'}</p></div>
+ <p>${data.index===7?'每问选一个动作。再看下一问需要什么，点节点查看例题。':data.index===0?(small?'点五个分支，逐层展开专题、知识点和考法。':'从中心读到专题，点分支进入下一张图。数字为考法数。'):data.parent==='#mind/exam'?'点知识点筛选大题。点最外层考法，查看例题、解法和原卷题号。':data.index===6?'点大题类别展开分图。点其他题型进入备考列表。数字为考法数。':data.parent==='#mind'?'点专题或知识点展开具体考法。右侧数字为考法数。':'点最外层考法，查看例题和解法。'}</p></div>
  <div class="actions">${data.parent?`<a class="smallBtn" href="${data.parent}">${I('back',15)} 上一层</a>`:''}${ctrl('diagram','','下载本图','smallBtn')}${ctrl('print','',I('print',16)+' 打印','primary')}</div></section>
- <div class="panel mindBox"><div class="mindNav"><div class="viewTabs">${join(names,(t,i)=>`<a class="${data.index===i?'chosen':''}" href="${i===0?'#mind':i===6?'#mind/exam':'#mind/'+(i-1)}">${t}</a>`)}</div>
+ <div class="panel mindBox"><div class="mindNav"><div class="viewTabs">${join(names,(t,i)=>`<a class="${data.index===i?'chosen':''}" href="${i===0?'#mind':i===6?'#mind/exam':i===7?'#mind/steps':'#mind/'+(i-1)}">${t}</a>`)}</div>
  <div class="zoomTools">${ctrl('zoom','-','−','','缩小')}<span id="scale"></span>${ctrl('zoom','+','+','','放大')}${ctrl('zoom','fit','全图')}${ctrl('zoom','reset','居中')}</div></div>
  <div id="canvas">${scene.svg}</div></div>`;
  applyZoom(true);
@@ -446,18 +605,21 @@ function selectCard(id){
  if(innerWidth<=968)window.scrollTo(0,0);
  const hash=mark(c)?'#case/'+id:'#card/'+id+'/'+encodeURIComponent(form);
  if(location.hash!==hash)history.pushState(null,'',hash);
- document.title=c.name+' · 开卷数学';
+ document.title=(c.strategy?.title||c.name)+' · 开卷数学';
 }
 function route(){
  if(dlg.open)dlg.close();
  const parts=location.hash.slice(1).split('/'),[page,id]=parts;let tag='';
  try{tag=decodeURIComponent(parts[2]||'')}catch{}
- const prev=mode,prevHash=mode==='mind'?scene?.hash:mode==='papers'?'#papers/'+(focusPaper||''):'';
+ const prev=mode,prevHash=$('.introPlans,.standalone,.routeBank')?(document.body.dataset.routeHash||'#map'):mode==='mind'?scene?.hash:mode==='papers'?'#papers/'+(focusPaper||''):'';
  const oldY=$('#list')?.scrollTop||0;
+ document.body.dataset.routeHash=location.hash||'#map';
  mode=page==='papers'?'papers':page==='mind'?'mind':'map';
  document.body.classList.remove('hasCard','hasPaper');top();
  document.title='开卷数学 · 北京小学题型地图';from='';
- if(mode==='papers'){
+ if(page==='steps'||!page||page==='map'){
+   goPlan(parts);
+ }else if(mode==='papers'){
    if(id&&paper(id)){
     if(!document.querySelector('#paperList a[href="#papers/'+id+'"]')||tag)clearP();
     focusPaper=id;document.body.classList.add('hasPaper');
@@ -478,25 +640,29 @@ function route(){
  }else if((page==='card'&&indexed.has(id))||(page==='case'&&cases.some(x=>x.id===id))){
    const c=indexed.get(id)||cases.find(x=>x.id===id);
    const f=mark(c)?'大题':c.forms.includes(tag)?tag:'全部';
-   if(prev!=='map'||form!==f||!filtered().includes(c)){
+   if(prev!=='map'||!$('#list')||form!==f||!filtered().includes(c)){
      clearMap(f);
      if(f==='大题')sub=c.major;
    }
    cur=c;from=prevHash;hide=false;document.body.classList.add('hasCard');renderMap();
    $('#list').scrollTop=oldY;
    const a=$('.result.active');if(a&&a.offsetParent)a.scrollIntoView({block:'nearest'});
-   document.title=c.name+' · 开卷数学';
+   document.title=(c.strategy?.title||c.name)+' · 开卷数学';
  }else{
   if(page!=='map'||!history.state?.restore)clearMap();
   renderMap();
  }
  window.scrollTo(0,0);
+ if(page==='steps'&&id==='home'&&innerWidth<=900){
+  const target=parts[3]?$('.sixActs'):$('.relationList');
+  if(target)target.scrollIntoView({block:'start'});
+ }
 }
 function refresh(leaf=false){
  const y=$('#tree').scrollTop;
  from='';hide=false;cur=null;detailForm='';
  document.body.classList.remove('hasCard');
- if(location.hash!=='#map')history.replaceState(null,'','#map');
+ if(location.hash!=='#study/'+sectionNames.indexOf(form))history.replaceState(null,'','#study/'+sectionNames.indexOf(form));
  document.title='开卷数学 · 北京小学题型地图';
  $('#search').value=s;draw();$('#detail').scrollTop=0;
  if(leaf)$('#tree').scrollTop=y;
@@ -509,6 +675,11 @@ document.addEventListener('click',e=>{
  if(!el)return;
  const v=el.dataset.v;
  switch(el.dataset.do){
+ case 'openForm':location.hash=v==='0'?'#map':'#study/'+v;break;
+ case 'planInfo':modal('大题怎么归类',planStat());break;
+ case 'printPlan':window.print();break;
+ case 'planPick':planFilter=v;$('#planFilter').value=v;routeResults();break;
+ case 'planReset':planScope='main';planListView();break;
  case 'answer':{
   const right=form==='判断'?(verdicts[cur.id][1].startsWith('对')?'A':'B'):exams[cur.id].correct;
   $('#detail .answers').querySelectorAll('button').forEach(btn=>{
@@ -523,7 +694,7 @@ document.addEventListener('click',e=>{
  case 'guide':guide();break;
  case 'coverage':coverage();break;
  case 'root':clearMap(form);refresh();break;
- case 'form':clearMap(v);refresh();break;
+ case 'form':if(v==='大题'){location.hash='#map';break}clearMap(v);refresh();break;
  case 'group':{
    let i=Number(v),same=form==='大题'?sub===kinds[i]:g===i&&!topic;
    clearMap(form);
@@ -544,7 +715,7 @@ document.addEventListener('click',e=>{
  case 'clearPaper':clearP();papersPage();break;
  case 'filterRow':paperForm=v;pq='';selectedNo='';papersPage();break;
  case 'sourceBack':location.hash=from;break;
- case 'back':document.body.classList.remove('hasCard');history.replaceState(null,'','#map');window.scrollTo(0,savedMapY);$('.result.active')?.scrollIntoView({block:'nearest'});break;
+ case 'back':document.body.classList.remove('hasCard');history.replaceState(null,'','#study/'+sectionNames.indexOf(form));window.scrollTo(0,savedMapY);$('.result.active')?.scrollIntoView({block:'nearest'});break;
  case 'backPapers':document.body.classList.remove('hasPaper');history.replaceState(null,'','#papers');$('.paperRow.active')?.scrollIntoView({block:'nearest'});break;
  case 'diagram':downloadSVG();break;
  case 'zoom':{
@@ -556,11 +727,13 @@ document.addEventListener('click',e=>{
  }
 });
 document.addEventListener('input',e=>{
+ if(e.target.id==='planSearch'){planQuery=e.target.value;routeResults();return}
  if(e.target.id==='search'){const val=e.target.value;clearMap('全部');s=val;refresh()}
  if(e.target.id==='paperQuery'){pq=e.target.value;document.body.classList.remove('hasPaper');showPapers()}
 });
 document.addEventListener('change',e=>{
  const {id,value}=e.target;
+ if(id==='planScope'||id==='planFilter'){if(id==='planScope')planScope=value;else planFilter=value;routeResults();return}
  if(id==='scope'){scope=value;refresh()}
  if(id==='sort'){sort=value;refresh()}
  if(['area','yr','priority','paperForm'].includes(id)){
