@@ -49,17 +49,29 @@ for f in sorted((data/'raw').glob('*.json')):
         assert p['items'] and not (p['complete'] and p.get('extra'))
         assert len({r[0] for r in p['items']})==len(p['items']), p['id']
         for row in p['items']:
-            num,description,tag=row
+            num,description,tag,form=row
+            assert form in ("大题","操作","选择","填空","判断","计算","口算","解方程")
             target=links.get(description,links.get(tag,tag))
             assert target in ids, (p['id'],row,target)
             row[2]=target
-        p['kind']='校卷' if p.get('extra') else ('指导卷' if '指导卷' in p['title'] else ('练习卷' if '练习' in p['title'] else '毕业期末'))
+        typ=next((v for k,v in [('指导','指导卷'),('练习','练习卷'),('样卷','样卷'),('样题','样卷'),('质量监控','质量监测'),('质量调研','质量监测')] if k in p['title']), '毕业期末')
+        p['kind']='校卷' if p.get('extra') else typ
+        p['priority']=4 if p.get('extra') else (3 if not p['complete'] else (1 if typ=='毕业期末' else 2))
+        assert p['year'] in range(2023,2027)
         papers.append(p)
-papers.sort(key=lambda p:(-(p['year'] or 0),not p['complete'],p['id']))
+papers.sort(key=lambda p:(p['priority'],-p['year'],p['id']))
+cases=read(data/'cases.json')
+for item in cases:
+    assert len(item['steps'])>=3 and set(item['keys'])<=ids,item['name']
 assert len({p['url'] for p in papers})==len(papers)
+choices=read(data/'choices.json')
+assert set(choices)=={r[2] for p in papers for r in p['items'] if r[3]=='选择'}
+for cid,v in choices.items():
+    assert v['correct'] in list('ABCD') and len(v['options'])==len(set(v['options']))==4,cid
+    assert all(isinstance(o,str) and o.strip() for o in v['options']),cid
 used=set(x[2] for p in papers for x in p['items'])
 print('题型',len(ids),'有样本',len(used),'解法',sum(len(c['methods']) for c in cards),'知识点',len({c['key'] for c in cards}),'卷',len(papers),'整卷',sum(p['complete'] for p in papers),'分项',sum(len(p['items']) for p in papers),'区域',len({p['district'] for p in papers}))
 print('领域',Counter(c['g'] for c in cards))
-s=json.dumps(dict(cards=cards,papers=papers),ensure_ascii=False,separators=(',',':'))
+s=json.dumps(dict(cards=cards,papers=papers,cases=cases,choices=choices),ensure_ascii=False,separators=(',',':'))
 assert '</script' not in s.lower()
 (root/'data.js').write_text('window.BJ='+s+';\n',encoding='utf-8')

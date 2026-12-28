@@ -29,318 +29,550 @@ const keyCount=uniq(C.map(c=>c.key)).length;
 const normalize=s=>s.toLowerCase().replaceAll('鸡兔同笼','鸡兔').replaceAll('打8折','打八折').replaceAll('数对位置','数对').replaceAll('折价','折扣').replace(/[\s，、。？“”]/g,'');
 for(const c of C){
  c.sources=P.map(p=>({p,rows:p.items.filter(r=>r[2]===c.id)})).filter(x=>x.rows.length);
- c.school=c.sources.filter(x=>x.p.extra).length;
- c.weight=c.sources.length+c.school;
+
+
  c.search=normalize([G[c.g],c.name,c.topic,c.key,c.note,c.cue,c.q,...c.methods.map(m=>m.title),...c.sources.flatMap(x=>x.rows.map(r=>r[1]))].join(' '));
 }
-const base=()=>({marks:[],tries:[]}), storageKey='bj-math-2026-v1';
-let db={names:['我的学习'],users:[base()],idx:0},disk=true;
-try{const v=JSON.parse(localStorage.getItem(storageKey));if(v?.users?.[v.idx])db=v;}catch{disk=false}
-let u=db.users[db.idx];
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(db));}catch{disk=false;toast('当前浏览器无法保存，请先导出记录。')}}
-const stat=(v)=>{let slips=v.filter(r=>r.result===1).length;return v.length?`${(slips*100/v.length).toFixed(1).replace(/\.0$/,'')}%（${slips}/${v.length}）`:'暂无记录'};
-const outcomes=['做对了','会做但失误','思路不清'],freqs=['待补样本','仅补充卷','低频','中频','高频'];
-let g=-1,topic='',key='',sort='count',s='',level=-1,only=false,scope='all',cur=null,mode='map',target=null,from='',visible=[],focusPaper='',hide=false;
-let area='',yr='',kind='',pq='',dlg=$('#dialog'),timer;
-const sample=()=>scope==='all'?regular:strict;
-function score(){
- const S=sample();
- for(const c of C){
-  c.n=c.sources.filter(x=>S.includes(x.p)).length;
-  c.lv=c.n/S.length>=.5?4:c.n/S.length>=.25?3:c.n?2:c.sources.length?1:0;
- }
-}
-score();
+const freqs=['待补样本','仅补充卷','低频','中频','高频'];
 const nameOf=p=>p.extra?p.school:`${p.district} ${p.year}`;
 const origin=p=>p.extra?'校卷拓展':p.complete?p.kind==='毕业期末'?'毕业期末整卷':p.kind+'整卷':'节选';
 const rank=c=>`<span class="badge f${c.lv}">${freqs[c.lv]}</span>`;
 const ext=(url,label)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(label)} ${I('link',13)}</a>`;
 const ctrl=(action,v,txt,cls='',label='')=>`<button type="button" data-do="${action}" data-v="${esc(v)}" class="${cls}" ${label?'aria-label="'+esc(label)+'" title="'+esc(label)+'"':''}>${txt}</button>`;
 const option=(value,label,chosen)=>`<option value="${esc(value)}" ${String(value)===String(chosen)?'selected':''}>${esc(label)}</option>`;
-function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('show'),2400)}
 function modal(title,html){dlg.innerHTML=`<div class="dlgHead"><h2>${title}</h2>${ctrl('close','',I('x'),'tool','关闭')}</div><div class="dlgBody">${html}</div>`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-function top(){
- $('#profile').innerHTML=I('profile',17)+'<span>'+esc(db.names[db.idx])+'</span>'+I('down',13);
- $('#about').innerHTML=I('help',16)+'<span>数据说明</span>';$('#about').setAttribute('aria-label','数据说明');
- document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+mode));
- document.body.dataset.mode=mode;
-}
-function criteria(){return `<select aria-label="统计范围" id="scope">${option('all','含练习及指导卷 · '+regular.length+' 套',scope)}${option('strict','仅毕业期末 · '+strict.length+' 套',scope)}</select>`}
-function renderMap(){
- $('#main').innerHTML=`<section class="intro"><div><h1>北京小学数学<span>题型地图</span></h1>
- <p>一至六年级 · 毕业复习 <i></i> ${keyCount} 个知识点 <i></i> ${C.length} 种题型 <i></i> ${methods} 套解法</p></div>
- <div class="search">${I('search',21)}<input id="search" type="search" autocomplete="off" placeholder="搜题目线索，如「打八折」「圆柱」" aria-label="全库搜索" value="${esc(s)}"><kbd>/</kbd></div></section>
- <section class="workspace">
- <aside id="tree" class="panel"></aside>
- <section class="panel results"><div id="filters"></div><div id="list"></div></section>
- <article id="detail" class="panel"></article></section>`;
- draw();
-}
-function tree(){
- const rows=C.filter(c=>c.g===g);
- $('#tree').innerHTML=`<div class="treeTitle"><h2>知识地图</h2>${ctrl('guide','',I('help',16),'tool','样本与统计说明')}</div>
- <div class="branches">${ctrl('reset','',I('map')+'全部题型<small>'+C.length+'</small>',g<0&&!only?'root current':'root')}
- ${G.map((name,i)=>{
- let on=g===i;
- return `<div class="branch tone${i}">${ctrl('group',i,`<b>${I('g'+i)}</b>${name}<small>${C.filter(c=>c.g===i).length}</small>${I(on?'down':'right',14)}`,'group '+(on?'current':''))}
- ${on?`<div class="topics">${join(uniq(rows.map(c=>c.topic)),t=>{
- const sub=rows.filter(c=>c.topic===t);
- return `<div class="twig">${ctrl('topic',t,esc(t)+'<small>'+sub.length+'</small>',topic===t?'current':'')}${topic===t?'<div class="leaves">'+join(uniq(sub.map(c=>c.key)),k=>ctrl('key',k,esc(k),key===k?'current':''))+'</div>':''}</div>`;
- })}</div>`:''}</div>`
- }).join('')}</div>
- ${ctrl('marks','',I('pin')+'已收藏<small>'+u.marks.length+'</small>','root bookmark '+(only?'current':''))}
- <div class="treeFoot"><a href="#papers">${I('book',17)} 北京 ${districts.length} 区 · ${P.length} 份资料 ${I('right',14)}</a>
- ${criteria()}<p>同一题型每卷只计一次。</p></div>`;
-}
-function filtered(){
- let words=s.trim().split(/\s+/).map(normalize);
- const rows=C.filter(c=>(g<0||c.g===g)&&(!topic||c.topic===topic)&&(!key||c.key===key)&&(level<0||c.lv===level)&&(!only||u.marks.includes(c.id))&&words.every(w=>c.search.includes(w)));
- return rows.sort((a,b)=>(sort==='school'?(b.weight-a.weight):0)||(sort==='tree'?0:b.n-a.n||b.sources.length-a.sources.length));
-}
-function draw(keep=false){
- visible=filtered();
- if(!visible.includes(cur))cur=visible[0];
- tree();const total=sample().length;
- $('#filters').innerHTML=`<div class="row"><h2>${s?'搜索结果':only?'我的收藏':topic||G[g]||'全部题型'}<em>${visible.length}</em></h2>
- <select id="sort" aria-label="题型排序">${option('count','按考频',sort)}${option('school','名校优先',sort)}${option('tree','知识顺序',sort)}</select></div>
- <div class="chips">${join([[-1,'全部'],[4,'高频'],[3,'中频'],[2,'低频'],[1,'补充'],[0,'待补']],([v,l])=>ctrl('lv',v,l,v===level?'chosen':''))}</div>
- <div class="fine">${sort==='school'?'校卷每份权重 2，其余每份 1。':'出现卷数 / '+total+' 套整卷'} ${ctrl('guide','','统计说明 '+I('help',13))}</div>`;
- const old=$('#list').scrollTop;
- $('#list').innerHTML=visible.length?join(visible,c=>`<button class="result ${cur===c?'active':''}" data-do="pick" data-v="${c.id}"><div class="row"><span>${rank(c)} ${c.lv>1?c.n+' / '+total+' 卷':c.lv?'另见 '+c.sources.length+' 份':'基础拓展'}${sort==='school'?' · 权重 '+c.weight:''}</span><small>${u.marks.includes(c.id)?I('pin',13):''} ${c.methods.length} 种解法</small></div>
- <strong>${esc(c.name)}</strong><p>${esc(c.topic)} · ${esc(c.key)}</p></button>`):`<div class="empty">没有符合条件的题型。<br>${ctrl('reset','','查看全部','primary')}</div>`;
- $('#list').scrollTop=keep?old:0;
- detail();
-}
 function bar(c){
  if(!['save','sale','discount','saveamt','of','left','rise','fall'].includes(c.id))return '';
  const data={save:[80,'实付 80%','省 36 元','原价 ？'],sale:[80,'实付 144 元','省 20%','原价 ？'],discount:[85,'实付 85%','省 15%','原价 240 元'],of:[35,'故事书 35%','其他 65%','共 80 本']}[c.id];
  return data?`<div class="parts"><p>${data[3]}</p><div><b style="width:${data[0]}%">${data[1]}</b><span>${data[2]}</span></div></div>`:'';
 }
 function method(c,m,i){
- let count=m.risks.length, risk=Math.min(3,count), records=u.tries.filter(a=>a.key===m.key);
+ let count=m.risks.length, risk=Math.min(3,count);
  return `<section class="method"><div class="row"><h3><em>${i+1}</em>${esc(m.title)}</h3><span class="risk r${risk}">${['','低','中','高'][risk]}风险 · ${count} 处</span></div>
  <ol>${join(m.steps,t=>'<li>'+math(t)+'</li>')}</ol>
  <div class="danger"><b>易错点</b> ${math(m.pitfall)}</div><div class="fine tags">检查项　${esc(m.risks.join(' · '))}</div>
- <div class="markLine"><span>我的马虎率　<strong>${stat(records)}</strong></span>${ctrl('record',m.key,'记一次','smallBtn')}</div></section>`;
+ </section>`;
+}
+const cases=window.BJ.cases.map((x,i)=>({...x,id:'case'+(i+1)}));
+const topics=uniq(C.map(c=>c.topic));
+const fullLabels={'大题':'大题','选择':'选择题','填空':'填空题','判断':'判断题','计算':'计算题','口算':'口算','解方程':'解方程','操作':'作图操作','全部':'全部题型'};
+const sectionNames=Object.keys(fullLabels);
+const formTips={
+ 大题:'先拆小问。把上一问得到的量写上单位，标出下一问会用到的数。',
+ 选择:'先读清要选正确项还是错误项。能用范围或反例排除的，先排除。',
+ 填空:'先圈出括号后的单位、精度和格式。写完把数填回原句再读一遍。',
+ 判断:'遇到“一定”“所有”先找反例。判断成立时要说出依据。',
+ 口算:'先确定符号和数量级。分数先看能不能约分，小数最后核对小数点。',
+ 计算:'先标出每层最后算的符号。观察有没有相同因数或可以凑整的数。',
+ 解方程:'先找未知数所在的项。等式两边保持相等。解完代回原式。',
+ 操作:'先在图上标出基准点、方向和尺寸。画完核对对应点和长度。',
+ 全部:'按主题展开知识点。点进具体问法，比较各条解法的易错处。'
+};
+const kinds=uniq(cases.map(c=>c.kind));
+const ways={
+ '行程与工程':'按出发、停留、加入、退出分段。每段只算一次。',
+ '分数与比例':'先找单位“1”。两次变化要分别标明基准量。',
+ '费用与方案':'先写固定费用和各段单价。再比较最终实付。',
+ '方程建模':'选未知量，把同一个总量用两种方式写出来。',
+ '立体几何':'先分清求用料、容积还是排水体积。标出内外尺寸。',
+ '比例尺与位置':'先定观测点和方向。统一长度单位后再换算。',
+ '平面几何':'周长只沿外边界走。面积先拆成基本图形。',
+ '统计分析':'先读图例与单位，再查总量和占比能否相互还原。',
+ '规律探究':'先算前几项，区分每次增加量和累计总数。',
+ '读数与换算':'先把数分级，找准进率和单位。计算后按题意改写。',
+ '开放说理':'把结论写成一句可验证的话。给出证据，说明适用条件。'
+};
+const known={};
+for(const [k,ids] of Object.entries({
+ '行程与工程':'travel return turnmeet meet chase work team pump schedule clock pace dmmidpoint uphour uplap speedrise',
+ '费用与方案':'discount save sale stack rtwice tier tariff membership balancefee tcost unitcmp pack voucher budget updeal upfee uptaxed money tax',
+ '方程建模':'chicken letter multiple eq surplus upprice',
+ '比例尺与位置':'scale real map gmaparea gmaptime gtranslate point bearing gbearingback',
+ '规律探究':'oddsquare power tlinear tmap tcycle tstep tgrid dmsquare ttriangle',
+ '读数与换算':'nread nrewrite decadd mass oldmass',
+ '开放说理':'nfwhy task tconvert gmeasure nrefute sclaim ssuggest sframe',
+ '统计分析':'dgraph upburn upsample',
+ '立体几何':'arch upbag gballsum gblocks gcrotate gcproof'
+}))for(const id of ids.split(' '))known[id]=k;
+const bigGroup=c=>known[c.id]||(c.g===3?'统计分析':c.g===4?'规律探究':c.g===2?(['圆柱与圆锥','长方体与正方体','容积与排水','展开与折叠','观察物体'].includes(c.topic)?'立体几何':'平面几何'):c.topic==='购物与利息'?'费用与方案':c.topic==='式与方程'?'方程建模':'分数与比例');
+const exams=window.BJ.choices;
+const verdicts={
+ nmove:['0.036 的小数点向右移动两位，得到 0.36。','错。右移一位才得到 0.36。移动两位应为 3.6。'],
+ tpigeon:['有红、黄、蓝球各 5 个。任意摸 3 个，必有两个同色。','错。红、黄、蓝各一个就是反例。摸 4 个才能保证。'],
+ schartkind:['折线统计图能表示各时刻的数据，也能看出增减趋势。','对。读点看数量，看相邻点连线的方向判断变化。'],
+ schance:['袋里有 3 个红球和 7 个白球，随机摸一个一定是白球。','错。白球较多，仍有机会摸到红球。'],
+ gsymtest:['所有平行四边形都是轴对称图形。','错。相邻两边不相等且没有直角的平行四边形就是反例。'],
+ gzoomarea:['把长和宽都放大到原来的 2 倍，面积也变成原来的 2 倍。','错。长和宽各放大 2 倍，面积变成 4 倍。']
+};
+const years=[2026,2025,2024,2023],regions='东城 西城 朝阳 海淀 丰台 石景山 门头沟 房山 通州 顺义 昌平 大兴 怀柔 平谷 密云 延庆 燕山'.split(' ');
+const priority=['全部优先级','优先 · 毕业期末整卷','其次 · 其他整卷','补充 · 局部可核','拓展 · 校卷'];
+
+const normCards=c=>c.sources.flatMap(x=>x.rows);
+for (const c of C){c.forms=uniq(normCards(c).map(r=>r[3]));c.major=bigGroup(c)}
+for(const c of cases){c.major=c.kind;c.search=normalize(c.kind+c.problem+c.name+c.signal);c.methods=[]}
+let form='大题',sub='',g=-1,topic='',key='',sort='count',s='',level=-1,scope='all',cur,mode='map',from='',visible=[],focusPaper='',hide=false;
+let area='',yr='',priorityFilter='',pq='',paperForm='',dlg=$('#dialog'),selectedNo='',detailForm='',savedMapY=0;
+const sample=()=>scope==='all'?regular:strict;
+const mark=c=>c.id.startsWith('case');
+const sheetTitle=f=>fullLabels[f]||f;
+function score(){
+ const pool=sample();
+ for(const c of C){
+  c.hits=c.sources.map(({p,rows})=>({p,rows:rows.filter(r=>form==='全部'||r[3]===form)})).filter(x=>x.rows.length);
+  c.n=c.hits.filter(x=>pool.includes(x.p)).length;
+  c.lv=c.n/pool.length>=.5?4:c.n/pool.length>=.25?3:c.n?2:c.hits.length?1:0;
+ }
+}
+function top(){
+ $('#about').innerHTML=I('help',17)+'<span>数据说明</span>';$('#about').setAttribute('aria-label','数据说明');
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+mode));
+ document.body.dataset.mode=mode;
+}
+function criteria(){return `<select aria-label="考频范围" id="scope">${option('all','全部整卷 · '+regular.length+' 套',scope)}${option('strict','仅毕业期末 · '+strict.length+' 套',scope)}</select>`}
+function renderMap(){
+ $('#main').innerHTML=`<section class="intro"><div><h1>北京小学数学<span>题型地图</span></h1><p>2023–2026 · 六年级毕业复习 <i class="bullet"></i><br class="mobileOnly"> ${keyCount} 个知识点 <i></i> ${C.length} 种考法 <i></i> <span class="nowrap">${methods} 条解法</span></p></div>
+ <div class="search">${I('search',21)}<input id="search" type="search" autocomplete="off" placeholder="搜全库，如「分段收费」「圆柱」" aria-label="全库搜索" value="${esc(s)}"><kbd>/</kbd></div></section>
+ <div id="examNav"></div>
+ <section class="workspace"><aside id="tree" class="panel"></aside>
+ <section class="panel results"><div id="filters"></div><div id="list"></div></section>
+ <article id="detail" class="panel"></article></section>`;
+ draw();
+}
+const valid=c=>form==='全部'||c.forms.includes(form);
+function tree(){
+ const rows=C.filter(valid),big=form==='大题';
+ $('#examNav').innerHTML=sectionNames.map(f=>ctrl('form',f,sheetTitle(f)+(f==='大题'?'<span>重点</span>':''),form===f?'chosen':'')).join('');
+ const branches=big?kinds:G;
+ const selected=big?sub:G[g];
+ $('#tree').innerHTML=`<div class="treeTitle"><h2>${big?'大题分类 · 考法数':'按知识找题'}</h2>${ctrl('guide','',I('help',16),'tool','数据说明')}</div>
+ <div class="branches">${ctrl('root','',I('map')+(big?'全部大题':'全部知识')+'<small>'+rows.length+'</small>',!selected?'root current':'root')}
+ ${branches.map((name,i)=>{
+ let on=selected===name,part=rows.filter(c=>big?c.major===name:c.g===i);
+ if(!big&&!part.length)return '';
+ return `<div class="branch tone${i%5}">${ctrl('group',i,`<b>${big?String(i+1).padStart(2,'0'):I('g'+i)}</b>${name}<small>${part.length}</small>${I(on?'down':'right',14)}`,'group '+(on?'current':''))}
+ ${on&&big?'<div class="focusWays"><a href="#mind/exam/'+i+'">看这一类的导图 '+I('right',13)+'</a><p>'+esc(ways[name])+'</p></div>':on&&!big?`<div class="topics">${join(uniq(part.map(c=>c.topic)),t=>{
+ const children=part.filter(c=>c.topic===t);
+ return `<div class="twig">${ctrl('topic',t,esc(t)+'<small>'+children.length+'</small>',topic===t?'current':'')}${topic===t?'<div class="leaves">'+join(uniq(children.map(c=>c.key)),k=>ctrl('key',k,esc(k),key===k?'current':''))+'</div>':''}</div>`;
+ })}</div>`:''}</div>`
+ }).join('')}</div>
+ <div class="treeFoot"><a href="${big?sub?'#mind/exam/'+kinds.indexOf(sub):'#mind/exam':'#mind'}">${I('map',17)} ${big?'查看题型导图':'打开思维导图'} ${I('right',14)}</a>${criteria()}<p>每卷同一考法只计一次。</p></div>`;
+}
+function filtered(){
+ const words=s.trim().split(/\s+/).map(normalize),match=c=>words.every(w=>c.search.includes(w));
+ const rows=C.filter(c=>valid(c)&&(!sub||c.major===sub)&&(g<0||c.g===g)&&(!topic||c.topic===topic)&&(!key||c.key===key)&&(level<0||c.lv===level)&&match(c));
+ rows.sort((a,b)=>sort==='tree'?0:b.n-a.n||b.hits.length-a.hits.length);
+ const featured=(form==='大题'||(s&&form==='全部'))&&level<0&&g<0&&!key?cases.filter(x=>(!sub||x.kind===sub)&&match(x)):[];
+ return sort==='case'?[...featured,...rows]:[...rows,...featured];
+}
+function draw(keep=false){
+ score();visible=filtered();
+ if(!visible.includes(cur))cur=visible[0];
+ tree();const total=sample().length,big=form==='大题',hasCases=big||s;
+ const examples=visible.filter(mark).length;
+ const best=C.filter(c=>valid(c)&&(!sub||c.major===sub)&&(g<0||c.g===g)&&(!topic||c.topic===topic)&&(!key||c.key===key)).reduce((a,c)=>Math.max(a,c.n),0);
+ $('#filters').innerHTML=`<div class="row"><h2>${s?'搜索结果':key||sub||topic||G[g]||sheetTitle(form)}<em>${visible.length-examples} 种</em></h2>
+ <select id="sort" aria-label="考法排序">${hasCases?option('case','综合题优先',sort):''}${option('count','考频优先',sort)}${option('tree','知识顺序',sort)}</select></div>
+ <div class="chips">${join([[-1,'全部'],[4,'高频'],[3,'中频'],[2,'低频'],[1,'补充'],[0,'待补']],([v,l])=>ctrl('lv',v,l,v===level?'chosen':''))}</div>
+ <div class="fine">${form==='判断'?'仅 1 份节选见独立判断题':(examples?examples+' 道综合题 · ':'')+(visible.length-examples)+' 种考法'} ${ctrl('guide','','统计说明 '+I('help',13))}</div>`;
+ const old=$('#list').scrollTop;
+ $('#list').innerHTML=visible.length?join(visible,c=>`<button class="result ${cur===c?'active':''}" data-do="pick" data-v="${c.id}">${mark(c)?`<div class="row"><span class="badge f1">原创综合题</span><small>${c.steps.length} 问 · 两种思路</small></div><strong>${esc(c.name)}</strong><p>${c.kind} · ${c.keys.length} 个相关考法</p>`:`<div class="row"><span>${rank(c)} ${c.n} / ${total} 卷</span><small>${c.methods.length} 种解法</small></div><strong>${esc(c.name)}</strong><p>${big?esc(c.major):esc(c.topic)} · ${esc(c.key)}</p>`}</button>`):`<div class="empty">${level===4&&best/total<.5?'本类最高为 '+best+' / '+total+' 卷，未达到 50%。':level===3&&best/total<.25?'本类最高为 '+best+' / '+total+' 卷，未达到 25%。':'当前条件下没有找到考法。'}<br>${level!==-1?ctrl('lv','-1','看全部频次','smallBtn')+'　':''}${ctrl('root','','清除筛选','primary')}</div>`;
+ $('#list').scrollTop=keep?old:0;
+ detail();
+}
+function rel(c){return `<a href="#card/${c.id}/${encodeURIComponent(c.forms.includes(form)?form:'全部')}" class="rel">${esc(c.name)}${I('right',14)}</a>`}
+function detailHead(path){
+ return `<div class="detailTop"><div class="bread">${ctrl('back','',I('back',20),'mback','返回列表')}${path}</div><div class="tools">${ctrl('print','',I('print',19),'tool','打印本页')}</div></div>
+ <div class="detailBody">${from?ctrl('sourceBack','',I('back',15)+' 返回'+(from.startsWith('#mind')?'思维导图':'试卷索引'),'linkBack'):''}`;
+}
+const toggle=()=>ctrl('hide','',I('eye',16)+(hide?' 查看解法':' 先自己做'));
+const reveal=()=>ctrl('hide','','查看解法与验算','primary reveal');
+const tableOf=rows=>`<div class="tableWrap"><table class="caseTable">${join(rows,(r,i)=>'<tr>'+join(r,t=>i?'<td>'+math(t)+'</td>':'<th>'+math(t)+'</th>')+'</tr>')}</table></div>`;
+function refs(rows){
+ return `<section id="refs"><h3>试卷出处 <em>${rows.length}</em></h3>${rows.length?join(rows,({p,rows})=>`<div class="source"><div class="row"><a href="#papers/${p.id}">${nameOf(p)} · ${origin(p)} ${I('right',14)}</a>${ext(p.url,'看原卷')}</div>${join(rows,([no,desc,id,f])=>`<p><a href="#papers/${p.id}/${encodeURIComponent(no)}"><b>${esc(no)}</b> · ${sheetTitle(f)}</a>　${esc(desc)}</p>`)}</div>`):'<p>基础补充题，所选范围中暂无对应记录。</p>'}</section>`
+}
+function caseView(c){
+ const rows=P.map(p=>({p,rows:p.items.filter(r=>c.keys.includes(r[2])&&r[3]==='大题')})).filter(x=>x.rows.length);
+ return `${detailHead(ctrl('form','大题','大题')+I('right',14)+ctrl('group',kinds.indexOf(c.kind),c.kind))}<div class="heading"><h2>${esc(c.name)}</h2><span class="badge f1">综合题</span></div>
+ <div class="keyline">${ctrl('refs','','相关大题出处 · '+rows.length+' 份资料 '+I('down',14))}</div>
+ <div class="rule"><b>第一步</b><span>${math(c.signal)}</span></div>
+ <section class="example"><div class="row"><b>原创例题 · ${c.steps.length} 问</b>${toggle()}</div>
+ <div class="problem">${math(c.problem).replace(/([①②③④])/g,'<br>$1')}</div>${c.table?tableOf(c.table):''}</section>
+ <div class="solves ${hide?'hidden':''}"><div class="row subhead"><h3>逐问解答</h3><small>${c.kind}</small></div>
+ <div class="answerSteps">${join(c.steps,(t,i)=>`<div><b>${i+1}</b><span>${math(t.replace(/^[①②③④]\s*/,''))}</span></div>`)}</div>
+ <h3 class="spacer">换一种思路</h3><p class="idea">${math(c.other)}</p><div class="danger"><b>易错点</b> ${math(c.pit)}</div>
+ <div class="check"><div><b>验算</b><span>${math(c.verify)}</span></div></div></div>${hide?reveal():''}
+ <section class="near"><h3>拆开看每一步</h3>${join(c.keys,id=>rel(indexed.get(id)))}</section>
+ <p class="fine spacer">下方原卷考过其中的步骤。综合例题为重新设计，单独展示。</p>${refs(rows)}</div>`;
 }
 function detail(){
  const box=$('#detail'),c=cur;
  if(!box)return;
- if(!c){box.innerHTML='<div class="empty">选中题型后，这里会显示例题、解法和易错点。</div>';return}
- let path=[G[c.g],c.topic,c.key],marked=u.marks.includes(c.id);
- const siblings=C.filter(x=>x!==c&&x.key===c.key);
- box.innerHTML=`<div class="detailTop"><div class="bread">${ctrl('back','',I('back',20),'mback','返回列表')}${path.map((x,i)=>ctrl(['group','topicJump','keyJump'][i],x,esc(x))).join(I('right',12))}</div><div class="tools">
- ${ctrl('bookmark',c.id,I('pin',19),'tool '+(marked?'saved':''),marked?'取消收藏':'收藏题型')}${ctrl('print','',I('print',19),'tool','打印这张题型卡')}</div></div>
- <div class="detailBody">
- ${from?ctrl('sourceBack','',I('back',15)+' 返回'+(from==='#log'?'学习记录':'试卷索引'),'linkBack'):''}
+ if(!c){box.innerHTML='<div class="empty">选中考法后，这里会显示例题、解法和易错点。</div>';return}
+ if(mark(c)){box.innerHTML=caseView(c);return}
+ let path=[G[c.g],c.topic,c.key],f=detailForm||form,show=c.sources.filter(x=>x.rows.some(r=>f==='全部'||f===r[3]));
+ const otherForms=c.forms.filter(x=>x!==f);
+ const siblings=C.filter(x=>x!==c&&x.key===c.key),related=cases.filter(x=>x.keys.includes(c.id));
+ const exact=show.map(({p,rows})=>({p,rows:rows.filter(r=>f==='全部'||f===r[3])})),hit=exact[0]?.rows[0];
+ const choice=f==='选择'?exams[c.id]:null,v=f==='判断'?verdicts[c.id]:null;
+ box.innerHTML=`${detailHead(path.map((x,i)=>ctrl('trail',i,esc(x))).join(I('right',12)))}
  <div class="heading"><h2>${esc(c.name)}</h2>${rank(c)}</div>
- <div class="keyline">${ctrl('refs','',c.n+' / '+sample().length+' 套整卷 · '+c.sources.length+' 份资料有记录 '+I('down',14))}${c.school?' · 含 '+c.school+' 份校卷':''}</div>
+ <div class="keyline">${ctrl('refs','',sheetTitle(f)+' · '+c.n+' / '+sample().length+' 套整卷 · '+show.length+' 份资料 '+I('down',14))}</div>
+ ${f!=='全部'?`<div class="examcue"><b>${sheetTitle(f)}怎么考</b>${hit?esc(hit[1]):''}<div>${esc(f==='大题'?ways[c.major]:formTips[f])}</div></div>`:''}
  <div class="rule"><b>怎么认</b><span>${math(c.cue)}</span></div>
  <details class="note"><summary>知识点　${esc(c.key)}</summary>${math(c.note)}</details>
- <section class="example"><div class="row"><b>同型例题</b>${ctrl('hide','',I('eye',16)+(hide?' 查看解法':' 先自己做'))}</div>
- <div class="problem">${math(c.q)}</div>${hide?'':bar(c)+window.exampleFigure(c.id)}</section>
- <div class="solves ${hide?'hidden':''}"><div class="row subhead"><h3>${c.methods.length} 种解法</h3>${ctrl('guide','','按检查项由少到多 '+I('help',14))}</div>
+ ${otherForms.length?'<div class="swap">还考过 '+join(otherForms,t=>ctrl('switchForm',t,sheetTitle(t)))+'</div>':''}
+ <section class="example"><div class="row"><b>${choice?'选一选':v?'判断并解释':f==='填空'?'填一填':'同型例题'}</b>${toggle()}</div>
+ <div class="problem">${math(v?v[0]:choice?.q||c.q)}${f==='填空'?'　（　　　　）':''}</div>
+ ${choice||v?'<div class="answers">'+join(choice?choice.options:['正确','错误'],(a,i)=>{const ch=String.fromCharCode(65+i);return ctrl('answer',ch,'<b>'+ch+'</b><span>'+math(a)+'</span>')})+'</div><div class="verdict" role="status"></div>':''}
+ ${hide||v?'':bar(c)+window.exampleFigure(c.id)}</section>
+ <div class="solves ${hide?'hidden':''}">${v?'<div class="check"><div><b>判断</b><span>'+math(v[1])+'</span></div></div><p class="spacer">相关例题　'+math(c.q)+'</p>':''}
+ <div class="row subhead"><h3>${c.methods.length} 种解法</h3>${ctrl('guide','','按检查项由少到多 '+I('help',14))}</div>
  <div class="methods">${join(c.methods,(m,i)=>method(c,m,i))}</div>
- <div class="check"><div><b>答案</b><span>${math(c.a)}</span></div><div><b>验算</b><span>${math(c.check)}</span></div></div>
- </div>${hide?ctrl('hide','','查看解法与验算','primary reveal'):''}
- ${siblings.length?`<section class="near"><h3>同一知识点，还会怎么问？</h3>${join(siblings,x=>ctrl('near',x.id,esc(x.name)+I('right',16)))}</section>`:''}
- <section id="refs"><h3>试卷出处 <em>${c.sources.length}</em></h3>
- ${c.sources.length?join(c.sources,({p,rows})=>`<div class="source"><div class="row"><a href="#papers/${p.id}">${nameOf(p)} · ${origin(p)} ${I('right',14)}</a>${ext(p.url,'看原卷')}</div>${join(rows,([no,desc])=>`<p><b>${esc(no)}</b> ${esc(desc)}</p>`)}</div>`):'<p>知识点补充题。已整理的样卷里暂时没有找到同型题。</p>'}
- </section></div>`;
+ <div class="check"><div><b>答案</b><span>${choice?choice.correct+'　':''}${math(c.a)}</span></div><div><b>验算</b><span>${math(c.check)}</span></div></div>
+ </div>${hide?reveal():''}
+ ${related.length?'<section class="near"><h3>放进综合大题怎么考？</h3>'+join(related,x=>`<a class="rel" href="#case/${x.id}">${esc(x.name)}${I('right',14)}</a>`)+'</section>':''}
+ ${siblings.length?`<section class="near"><h3>同一知识点，还会怎么问？</h3>${join(siblings,rel)}</section>`:''}
+ ${refs(exact)}</div>`;
 }
 
 function papersPage(){
- let params=[['area','全部区域',districts,area],['yr','全部年份',uniq(P.map(p=>p.year||'未注明')),yr],['kind','全部来源',['整卷','节选','校卷拓展'],kind]];
- $('#main').innerHTML=`<section class="intro"><div><h1>试卷索引</h1><p>北京 ${districts.length} 区 · ${regular.length} 份整卷 · ${P.filter(p=>!p.complete&&!p.extra).length} 份节选 · ${P.filter(p=>p.extra).length} 份校卷拓展 · ${entries} 条题号记录</p></div>
+ const params=[['area','全部区域',regions.filter(x=>districts.includes(x)),area],['yr','全部年份',years,yr],['paperForm','全部题型',sectionNames.slice(0,-1),paperForm]];
+ $('#main').innerHTML=`<section class="intro"><div><h1>试卷索引　${ctrl('coverage','','查看区县覆盖','smallBtn')}</h1><p>2023–2026 · 北京 14 区与燕山 · ${regular.length} 份整卷 · ${P.filter(p=>!p.complete&&!p.extra).length} 份节选 · 1 份校卷 · ${entries} 条记录</p></div>
  <div class="search">${I('search',21)}<input type="search" id="paperQuery" aria-label="搜索试卷" placeholder="搜区名、学校、题号或题干线索" value="${esc(pq)}"></div></section>
- <section class="paperGrid"><div class="panel paperMenu"><div class="pickers">${join(params,([id,label,opts,v])=>`<select aria-label="${label}" id="${id}">${option('',label,v)}${join(opts,x=>option(x,x,v))}</select>`)}</div>
+ <section class="paperGrid"><div class="panel paperMenu"><div class="pickers">${join(params,([id,label,opts,v])=>`<select aria-label="${label}" id="${id}">${option('',label,v)}${join(opts,x=>option(x,sheetTitle(x),v))}</select>`)}
+ <select id="priority" aria-label="试卷优先级">${join(priority,(x,i)=>option(i||'',x,priorityFilter))}</select>${ctrl('clearPaper','','重置','resetPaper')}</div>
  <div id="paperList"></div></div><article class="panel" id="paperView"></article></section>`;
  showPapers();
 }
 function showPapers(){
- let match=p=>(!area||area===p.district)&&(!yr||yr===String(p.year||'未注明'))&&(!kind||kind===(p.extra?'校卷拓展':p.complete?'整卷':'节选'));
- let pass=x=>normalize(x).includes(normalize(pq)), hits=p=>pass(p.title+p.school+p.district+(p.year||''))?p.items:p.items.filter(r=>pass(r[0]+r[1]+indexed.get(r[2]).name));
- let list=P.filter(p=>match(p)&&hits(p).length);
+ const match=p=>(!area||area===p.district)&&(!yr||yr===String(p.year))&&(!priorityFilter||Number(priorityFilter)===p.priority);
+ const pass=x=>normalize(x).includes(normalize(pq)), hits=p=>p.items.filter(r=>(!paperForm||paperForm===r[3])&&(pass(p.title+p.school+p.district+p.year)||pass(r[0]+r[1]+r[3]+indexed.get(r[2]).name)));
+ const list=P.filter(p=>match(p)&&hits(p).length);
  if(!list.includes(paper(focusPaper)))focusPaper=list[0]?.id;
- $('#paperList').innerHTML=join(list,p=>`<a href="#papers/${p.id}" class="paperRow ${p.id===focusPaper?'active':''}"><div class="row"><span>${nameOf(p)}</span><small>${origin(p)}</small></div><b>${esc(p.title)}</b><p>${hits(p).length} 条记录 · ${uniq(hits(p).map(r=>r[2])).length} 种题型</p></a>`)||'<div class="empty">没有匹配的试卷。'+ctrl('clearPaper','','清除筛选','smallBtn')+'</div>';
+ $('#paperList').innerHTML=join(list,(p,i)=>`${list[i-1]?.priority!==p.priority?'<div class="tierTitle">'+priority[p.priority]+' · '+list.filter(v=>v.priority===p.priority).length+'</div>':''}
+ <a href="#papers/${p.id}" class="paperRow ${p.id===focusPaper?'active':''}"><div class="row"><span>${nameOf(p)}</span><small>${origin(p)}</small></div><b>${esc(p.title)}</b><p>${hits(p).length} 条记录 · ${uniq(hits(p).map(r=>r[2])).length} 种考法</p></a>`)||'<div class="empty">没有匹配的试卷。'+ctrl('clearPaper','','清除筛选','smallBtn')+'</div>';
  let p=paper(focusPaper);
- $('#paperView').innerHTML=p?`<div class="paperHead">${ctrl('backPapers','',I('back')+' 试卷列表','mback')}<div class="row"><span class="badge f2">${origin(p)}</span>${ext(p.url,'打开原始来源')}</div>
- <h2>${esc(p.title)}</h2><p>${esc(p.coverage)}</p><p>${sample().includes(p)?'本卷计入当前考频。':'本资料不计入当前考频。'} 以下按题号摘记考法，点击查看同类例题。</p></div>
- <div class="sheet"><div><b>题号</b><b>考法摘要</b><b>对应题型</b></div>
- ${join(hits(p),([no,desc,id])=>`<a href="#card/${id}"><b>${esc(no)}</b><span>${esc(desc)}</span><span>${esc(indexed.get(id).name)} ${I('right',13)}</span></a>`)}</div>`:'<div class="empty">清除筛选或换一个关键词试试。</div>';
+ $('#paperView').innerHTML=p?`<div class="paperHead">${ctrl('backPapers','',I('back')+' 试卷列表','mback')}<div class="row"><span class="badge f2">${priority[p.priority]}</span>${ext(p.url,'打开原始来源')}</div>
+ <h2>${esc(p.title)}</h2><p>${esc(p.coverage)}</p><p>${sample().includes(p)?'本卷计入当前考频。':'本资料不计入当前考频。'} 题号下方是考法摘要，点开可看同类例题。</p>
+ ${p.additional?.length?'<div class="altLinks">'+join(p.additional,(l,i)=>ext(l,'其他来源 '+(i+1)))+'</div>':''}
+ <div class="paperTabs">${ctrl('filterRow','','全部 '+p.items.length,paperForm?'':'chosen')}${join(sectionNames.slice(0,-1).filter(x=>p.items.some(r=>r[3]===x)),x=>ctrl('filterRow',x,sheetTitle(x)+' '+p.items.filter(r=>r[3]===x).length,paperForm===x?'chosen':''))}</div></div>
+ <div class="sheet"><div><b>题号</b><b>考法摘要</b><b>对应考法</b></div>
+ ${join(hits(p),([no,desc,id,f])=>`<a href="#card/${id}/${encodeURIComponent(f)}" class="${selectedNo===no?'pointed':''}"><b>${esc(no)}<small>${sheetTitle(f)}</small></b><span>${esc(desc)}</span><span>${esc(indexed.get(id).name)} ${I('right',13)}</span></a>`)}</div>`:'<div class="empty">换一个地区或关键词试试。</div>';
  $('#paperView').scrollTop=0;
+ if(selectedNo)requestAnimationFrame(()=>$('.pointed')?.scrollIntoView({block:'center'}));
 }
-function logPage(){
- let r=u.tries,byKey=uniq(r.map(x=>x.key));
- let groups=byKey.map(k=>{let rows=r.filter(x=>x.key===k),c=indexed.get(rows[0].id);return {rows,c,m:c?.methods.find(m=>m.key===k)}}).filter(x=>x.c&&x.m);
- $('#main').innerHTML=`<section class="intro"><div><h1>学习记录</h1><p>${esc(db.names[db.idx])} · ${disk?'仅保存在当前浏览器。清除浏览器数据会删除记录。':'浏览器存储不可用，请导出备份。'}</p></div><div class="actions">${ctrl('profile','','切换学生','smallBtn')}${ctrl('export','','导出记录','primary')}</div></section>
- <div class="logPage"><section class="panel metrics">${join([['记录次数',r.length],['做对了',r.filter(x=>x.result===0).length],['会做但失误',r.filter(x=>x.result===1).length],['思路不清',r.filter(x=>x.result===2).length],['我的马虎率',stat(r)]],([l,n])=>`<div><span>${l}</span><strong>${n}</strong></div>`)}</section>
- <section class="panel report"><div class="row"><h2>分解法看失误</h2>${ctrl('guide','','怎么算 '+I('help',15))}</div><p>马虎率 = 自认会做但失误的次数 ÷ 使用该方法的总次数。样本少、题目难度不同，结果仅供本人复盘。</p>
- ${groups.length?`<div class="tableWrap"><table><thead><tr><th>题型</th><th>解法</th><th>做对</th><th>失误</th><th>思路不清</th><th>马虎率</th></tr></thead><tbody>${join(groups,({rows,c,m})=>`<tr><td><a href="#card/${c.id}">${esc(c.name)}</a></td><td>${esc(m.title)}</td>${join([0,1,2],i=>'<td>'+rows.filter(x=>x.result===i).length+'</td>')}<td>${stat(rows)}</td></tr>`)}</tbody></table></div>`:`<div class="empty">还没有记录。做完一道题，在用过的解法下点“记一次”。<br><a class="primary" href="#map">去题型地图</a></div>`}</section>
- ${r.length?`<section class="panel report"><h2>逐次记录</h2>${join(r,(x,i)=>`<div class="history"><span>${new Date(x.at).toLocaleString('zh-CN',{hour12:false})}</span><a href="#card/${esc(x.id)}">${esc(indexed.get(x.id)?.name||x.id)} · ${esc(x.method)}</a><strong>${outcomes[x.result]} ${esc(x.why)}</strong>${ctrl('undo',i,'撤销')}</div>`)}</section>`:''}</div>`;
+function coverage(){
+ modal('北京六下数学 · 2023–2026',`<div class="read"><p>按试卷年份整理。点击有记录的格子进入原卷索引。空白表示尚未核到试卷。燕山单列。</p>
+ <div class="covergrid"><strong>地区</strong>${join(years,y=>'<strong>'+y+'</strong>')}${join(regions,r=>'<b>'+r+'</b>'+join(years,y=>{
+ const v=P.find(x=>x.year===y&&x.district===r&&!x.extra);return v?`<a class="priority${v.priority}" href="#papers/${v.id}">${v.complete?(v.priority===1?'整卷':'配套'):'节选'}</a>`:'<span>—</span>';
+ }))}</div><p>整卷为毕业或期末主卷。配套含指导、练习、样卷和质量监测整卷。校卷不代表区级试卷。怀柔、石景山还缺可核验的六下卷。</p>
+ <p>仅有预告、无题目的链接，以及来源不清的零散题均不计入。</p>
+ <h3>跨区试卷目录</h3><p>${ext('https://www.xschu.com/xiaoshengchu/28/48362.html','2023')}　${ext('https://www.xschu.com/zhengcezixun/71725.html','2024')}　${ext('https://www.xschu.com/zhengcezixun/79752.html','2025')}　${ext('https://www.xschu.com/zhengcezixun/86539.html','2026')}</p></div>`)
 }
 function guide(){
- const absent='东城 西城 朝阳 丰台 石景山 海淀 门头沟 房山 通州 顺义 昌平 大兴 怀柔 平谷 密云 延庆'.split(' ').filter(x=>!districts.includes(x));
- modal('数据说明',`<div class="read">
- <h3>范围与来源</h3>
- <p>聚焦北京小学六年级下学期毕业、期末复习。按小学一至六年级内容补基础，数与代数拆为“数与运算”和“数量关系”。目前有 ${keyCount} 个知识点，${C.length} 种题型，${methods} 套解法。其中 ${C.filter(c=>c.sources.length).length} 种有样卷线索。其余是补充题。每题给出可比较的常用解法，还可以继续补充其他方法。</p>
- <p>${ext('https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html','教育部课程标准')}　${ext('https://www.beijing.gov.cn/zhengce/zcjd/202407/t20240716_3750528.html','北京教材选用')}　${ext('https://www.51jiaoxi.com/sx/tb_b47844/','北京版目录')}　${ext('https://www.renjiaoshe.com/xiaoxueshuxue/','人教版目录')}　${ext('https://www.renjiaoshe.com/beishidaxxsx/','北师大版目录')}</p>
- <p>按教材主题归纳，未逐页对齐各版课本。覆盖 ${districts.length} 区、${P.length} 份公开资料。${absent.length?'待补区域有'+absent.join('、')+'。':''}每条记录提炼一道小题或一项考法。复合题标出主要入口，可能还要用其他知识。例题为自编，数字和情境与原题可能不同。</p>
- <h3>高频指样本里的出现比例</h3><p>${join([4,3,2,1,0],i=>freqs[i]+' '+C.filter(c=>c.lv===i).length+' 种　')}</p><p>分母用可核对题型的整卷。当前是 ${sample().length} 套。每套出现同一题型多次只记一次。可切换范围，排除练习卷及指导卷。</p>
- <p>高频 ≥ 50%。中频 ≥ 25% 且低于 50%。低频大于 0 且低于 25%。其余分成“仅补充卷”和“待补样本”。分档是复习约定。样本分布不均，不能推算全市命题概率。</p>
- <h3>名校优先如何排序</h3><p>参考 ${ext('https://www.xscxx.com/youshengxiao/hdqysx/202501188421.html','2025 海淀民间小学梯队')} 的第一梯队，收录署名清华附小的小升初资料和中关村一小的模拟题。排名来自民间，资料署名未经学校确认。</p>
- <p>每份上述校卷计 2 分，其他整卷或节选每份计 1 分。分数只影响“名校优先”的顺序。校卷、节选始终不计入整卷频率。</p>
- <h3>检查项与实际马虎率</h3>
- <p>先按解法里需额外留神的环节排序。1 项标低风险，2 项标中风险，3 项及以上标高风险。平级沿用编写顺序。标签来自人工分析，不能换算成百分比。不同方法的难易因人而异。</p>
- <p>每次只记录实际用过的解法。“会做但失误”次数 ÷ 该学生用该方法的全部记录，就是个人马虎率。思路不清单列，计入分母。没有记录就不显示百分比。</p>
- <p>学习记录和昵称仅存于本机当前浏览器，建议用代号。原卷来源为外部网站，部分只开放预览。</p></div>`);
-}
-function record(k){
- let m=cur.methods.find(x=>x.key===k);
- modal('记一次 · '+esc(m.title),`<p>${esc(db.names[db.idx])}　／　${esc(cur.name)}</p>
- <div class="outcomes">${join(outcomes,(o,i)=>ctrl('outcome',k+'|'+i,o))}</div>
- <div id="reason"></div>`);
-}
-function attempt(k,v,why=''){
- const old=$('#detail').scrollTop;
- u.tries.unshift({id:cur.id,key:k,method:cur.methods.find(m=>m.key===k).title,at:Date.now(),result:Number(v),why});
- save();dlg.close();detail();$('#detail').scrollTop=old;toast(disk?'已记录 · 可在学习记录中撤销':'仅本次有效，请导出备份');
-}
-function profiles(){
- modal('学习档案',`<p>不同学生分别统计。请使用代号，档案仅保存在此浏览器。</p><div class="profiles">${join(db.names,(x,i)=>ctrl('user',i,esc(x)+'<small>'+db.users[i].tries.length+' 次记录</small>'+(i===db.idx?I('check'):''),i===db.idx?'current':''))}</div>
- <form id="add"><input aria-label="新建档案昵称" id="name" placeholder="输入代号，如 学生 A" maxlength="16" required><button class="primary">新增</button></form>`);
-}
-function exportLog(){
- const json=JSON.stringify({name:db.names[db.idx],...u,legend:outcomes},null,2);
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download='开卷数学-学习记录.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200);
+ modal('范围、考频和易错点',`<div class="read"><h3>按课改时间划分</h3>
+ <p>${ext('https://hudong.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html','2022 版义务教育数学课程标准')} 于 2022 年秋季执行。${ext('https://www.beijing.gov.cn/zhengce/gfxwj/sj/202209/t20220908_2811104.html','北京实施办法')} 自 2022–2023 学年度施行。这里从 2023 年夏季六年级毕业卷开始。新课标实施和各年级教材更换有时间差。</p>
+ <p>优先看 ${strict.length} 套可核全部题型的毕业、期末主卷，再看 ${regular.length-strict.length} 套指导、练习、样卷和质量监测整卷。另有 ${P.length-regular.length-1} 份节选及一份署名清华附小的拓展卷。署名未经学校确认。卷面、重排版本和可见页数见索引。${ctrl('coverage','','查看覆盖表','smallBtn')}</p>
+ <h3>两条查找路线</h3><p>按试卷上的选择、填空、判断、口算、计算、解方程、作图操作、大题备考。优先按印刷分区归类，混合区按子问要求拆开。只在选择题里判断对错，仍归选择题。独立判断题目前仅见房山 2023 节选。</p>
+ <p>另可沿五个知识分支找考法。${C.length} 种考法中，${C.filter(x=>x.forms.length).length} 种有本期试卷记录，其他为基础补充。考法可出现在多种题型里。大题分组按小问的主要考法整理。复合题可能涉及更多知识点。</p>
+ <h3>考频怎么读</h3><p>分子是以当前问法考过这个考法的整卷数。同卷重复只计一次。分母是所选整卷总数（当前 ${sample().length} 套），包括没有设置这种题型的卷子。</p>
+ <p>至少 50% 标高频，至少 25% 且低于 50% 标中频，其余有整卷命中的为低频。大题分得较细，单个考法可能都不到 50%。选“考频优先”可按出现卷数排序。仅补充卷表示只在范围外的资料出现。待补样本表示暂无命中。样本分布不均，不能代表全市出题概率。</p>
+ <h3>解法风险</h3><p>按人工标出的检查项数排序。1 项为低风险，2 项为中风险，3 项及以上为高风险。用来提醒易错步骤，没有学生实测失误率。</p>
+ <p>例题与综合题均为原创。试卷索引提供考法摘要与出处。外部网站可能只开放部分预览。新题型和其他正确解法仍可继续补充。</p></div>`)
 }
 
-function clearMap(){
- g=-1;topic=key=s='';level=-1;only=false;cur=null;from='';hide=false;
+const palette=['#435bd2','#117c71','#bc6815','#7d50ba','#bc4975'];
+const pastel=['#eef1ff','#e5f6f0','#fff3dd','#f3eeff','#ffedf3'];
+let zoom=1,scene=null;
+const topicList=i=>uniq(C.filter(c=>c.g===i).map(c=>c.topic));
+function topicHref(i,t){return '#mind/'+i+'/'+topicList(i).indexOf(t)}
+const inside=(t,k)=>C.filter(c=>c.topic===t&&(!k||c.key===k));
+const names=['总图',...G,'按题型'];
+function graphSpec(parts){
+ const i=Number(parts[1]),t=topicList(i)[Number(parts[2])];
+ if(parts[1]==='exam'&&kinds[Number(parts[2])]){
+  const kind=kinds[Number(parts[2])], a=C.filter(c=>c.forms.includes('大题')&&c.major===kind);
+  const keys=uniq(a.map(c=>c.key));
+  return {root:kind,subtitle:'大题 · '+a.length+' 种考法',index:6,parent:'#mind/exam',branches:keys.map((k,j)=>({label:k,url:'#study/0/'+parts[2]+'/'+j,tone:j%5,children:a.filter(c=>c.key===k).map(c=>({label:c.name,url:'#card/'+c.id+'/'+encodeURIComponent('大题'),count:c.methods.length+' 解'}))}))}
+ }
+ if(parts[1]==='exam'){
+  return {root:'按试卷题型备考',subtitle:'八种问法',index:6,branches:sectionNames.slice(0,-1).map((f,j)=>{
+   const a=C.filter(c=>c.forms.includes(f));
+   const labels=f==='大题'?kinds:G.filter((_,x)=>a.some(c=>c.g===x));
+   return {label:sheetTitle(f),url:'#study/'+j,tone:j%5,children:labels.map(x=>({label:x,url:f==='大题'?'#mind/exam/'+kinds.indexOf(x):'#study/'+j+'/'+G.indexOf(x),count:a.filter(c=>f==='大题'?c.major===x:c.g===G.indexOf(x)).length}))}
+  })};
+ }
+ if(i>=0&&i<5&&t){
+  return {root:t,subtitle:G[i]+' · '+inside(t).length+' 种考法',index:i+1,parent:'#mind/'+i,branches:uniq(inside(t).map(c=>c.key)).map((k,j)=>({label:k,url:'#knowledge/'+inside(t,k)[0].id,tone:(i+j)%5,children:inside(t,k).map(c=>({label:c.name,url:'#card/'+c.id,count:c.methods.length+' 解'}))}))}
+ }
+ if(i>=0&&i<5){
+  return {root:G[i],subtitle:topicList(i).length+' 个专题 · '+C.filter(c=>c.g===i).length+' 种考法',index:i+1,parent:'#mind',branches:topicList(i).map((t,j)=>({label:t,url:topicHref(i,t),tone:(i+j)%5,children:uniq(inside(t).map(c=>c.key)).map(k=>({label:k,url:topicHref(i,t),count:inside(t,k).length}))}))}
+ }
+ return {root:'北京小学数学',subtitle:'5 个分支 · '+topics.length+' 个专题',index:0,branches:G.map((name,i)=>({label:name,url:'#mind/'+i,tone:i,children:topicList(i).map(t=>({label:t,url:topicHref(i,t),count:inside(t).length}))}))};
 }
-function clearP(){area=yr=kind=pq='';focusPaper=''}
-function selectCard(id,savePlace=true){
- const c=indexed.get(id); if(!c)return;
- if(!visible.includes(c)){clearMap();$('#search').value=''}
- cur=c;hide=false;document.body.classList.add('hasCard');
- draw(savePlace);$('#detail').scrollTop=0;
- const active=$('.result.active');
- if(active&&active.offsetParent)active.scrollIntoView({block:'nearest'});
- if(location.hash!=='#card/'+id)history.pushState(null,'','#card/'+id);
+function diagram(data){
+ const single=data.branches.length===1,w=1320,x=single?178:w/2,gap=11,mainSize=200,rel=single?388:243,leaf=single?865:497;
+ const unit=t=>Array.from(t).reduce((n,k)=>n+(k.charCodeAt(0)<128?.59:1),0);
+ const split=(s,n)=>{let a=[''];for(const c of s){let i=a.length-1;if(unit(a[i]+c)>n)a.push(c);else a[i]+=c}return a};
+ const groups=data.branches.map(b=>{
+  let lines=split(b.label,11),kids=b.children.map(v=>({...v,lines:split(v.label,16)}));
+  kids.forEach(k=>k.h=12+k.lines.length*18);
+  let h=Math.max(lines.length*18+22,sum(kids,k=>k.h+5)-5);
+  return {...b,lines,h,kids}
+ });
+ const halves=[[],[]],heights=[0,0];
+ const place=(b,i)=>{halves[i].push(b);heights[i]+=b.h+gap};
+ if(single)place(groups[0],1);
+ else if(data.index===0){[0,1].forEach(j=>place(groups[j],0));[2,3,4].forEach(j=>place(groups[j],1))}
+ else for (const b of groups)place(b,heights[0]<=heights[1]?0:1);
+ let h=Math.max(395,Math.max(...heights)+30),y=h/2;
+ let links='',nodes='';
+ function connect(x1,y1,x2,y2,color,sw){
+  let mid=(x1+x2)/2;
+  links+=`<path d="M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}" fill="none" stroke="${color}" stroke-width="${sw}" opacity="${sw>2?.78:.54}"/>`
+ }
+ function node(cx,cy,width,height,lines,tone,url,main=false,n=''){
+  const color=palette[tone],start=cy-(lines.length-1)*9+5;
+  const anchor=main?'middle':'start',tx=main?cx:cx-width/2+14;
+  nodes+=`<a href="${url}" aria-label="${esc(lines.join(''))}" class="node"><title>${esc(lines.join(''))}${n!==''?' · '+n:''}</title>
+   <rect x="${cx-width/2}" y="${cy-height/2}" width="${width}" height="${height}" rx="${main?12:8}" fill="${main?color:pastel[tone]}" stroke="${color}" stroke-opacity="${main?.9:.2}"/>
+   <text x="${tx}" y="${start}" text-anchor="${anchor}" fill="${main?'white':'#192948'}" font-size="${main?16:14}" font-weight="${main?650:500}">${join(lines,(l,j)=>`<tspan x="${tx}" dy="${j?18:0}">${esc(l)}</tspan>`)}</text>
+   ${n!==''?`<text x="${cx+width/2-12}" y="${cy+4.5}" text-anchor="end" fill="${color}" font-size="13" font-weight="600">${n}</text>`:''}</a>`;
+ }
+ halves.forEach((bs,i)=>{
+  const dir=i?1:-1;let yy=(h-heights[i]+gap)/2;
+  for(const b of bs){
+   const color=palette[b.tone],cx=x+dir*rel,cy=yy+b.h/2,cw=Math.min(200,Math.max(118,Math.max(...b.lines.map(unit))*16+24));
+   connect(x+dir*mainSize/2,y,cx-dir*cw/2,cy,color,3.5);
+   node(cx,cy,cw,b.lines.length*18+22,b.lines,b.tone,b.url,true);
+   const inner=sum(b.kids,k=>k.h+5)-5;
+   let ky=cy-inner/2;
+   b.kids.forEach(k=>{
+    let ly=ky+k.h/2,lx=x+dir*leaf;
+    connect(cx+dir*cw/2,cy,lx-dir*146,ly,color,1.65);
+    node(lx,ly,292,k.h,k.lines,b.tone,k.url,false,k.count);ky+=k.h+5;
+   });
+   yy+=b.h+gap;
+  }
+ });
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="group" aria-label="${esc(data.root)}思维导图" font-family="PingFang SC,Microsoft YaHei,sans-serif"><rect width="100%" height="100%" fill="#fcfdff"/>${links}${nodes}<rect x="${x-100}" y="${y-38}" width="200" height="76" rx="19" fill="#192d54"/><text x="${x}" y="${y-3}" text-anchor="middle" font-size="${data.root.length>8?17:21}" fill="white" font-weight="700">${esc(data.root)}</text><text x="${x}" y="${y+20}" text-anchor="middle" font-size="13" fill="#cad8ff">${esc(data.subtitle)}</text></svg>`;
+ return {svg,w,h};
+}
+function smallGraph(data){
+ const w=360, mid=w/2, elements=[],edges=[];
+ const path=(d,i)=>edges.push('<path d="'+d+'" stroke="'+palette[i]+'" stroke-width="2.3" stroke-opacity=".65" fill="none"/>');
+ function tile(b,x,y,width,height,i,main){
+  let l=b.label,lines=[l];
+  if(!main&&l.length>14){lines=[l.slice(0,14),l.slice(14)]}
+  let tx=main?x+width/2:x+10;
+  elements.push('<a class="node" href="'+b.url+'" aria-label="'+esc(l)+'"><title>'+esc(l)+'</title>'+
+  '<rect x="'+x+'" y="'+y+'" width="'+width+'" height="'+height+'" rx="9" fill="'+(main?palette[i]:pastel[i])+'"/>'+
+  '<text text-anchor="'+(main?'middle':'start')+'" fill="'+(main?'white':'#192948')+'" font-size="'+(main?15:14)+'" font-weight="'+(main?650:500)+'" x="'+tx+'" y="'+(y+height/2+5-(lines.length-1)*9)+'">'+join(lines,(s,j)=>'<tspan x="'+tx+'" dy="'+(j?18:0)+'">'+esc(s)+'</tspan>')+'</text>'+
+  (b.count==null?'':'<text text-anchor="end" fill="'+palette[i]+'" font-size="13" x="'+(x+width-11)+'" y="'+(y+height/2+5)+'">'+b.count+'</text>')+'</a>');
+ }
+ let h=0,rootY=48;
+ if(!data.index){
+  rootY=173;
+  for(const [j,[cx,cy]] of [[68,88],[64,258],[292,88],[295,258],[180,311]].entries()){
+   const b=data.branches[j];
+   path('M180 '+rootY+' Q180 '+cy+' '+cx+' '+cy,j);
+   tile(b,cx-59,cy-21,118,42,j,true)
+  }
+  h=369;
+ }else{
+  let y=110;
+  const endY=data.branches.slice(0,-1).reduce((a,b)=>a+61+sum(b.children,k=>(k.label.length>14?54:37)+5),130);
+  path('M 180 74 Q 180 91 160 91 H 36 Q 19 91 19 108 V '+endY,data.index%5);
+  for(const b of [...data.branches]){
+   let cx=46;
+   path('M 19 '+(y+20)+' H '+cx,b.tone);
+   tile(b,cx,y,Math.max(155,b.label.length*15+22),40,b.tone,true);y+=47;
+   let sy=y-18;
+   for(const k of b.children){
+    let dy=k.label.length>14?54:37;
+    path('M 61 '+sy+' V '+(y+dy/2)+' H 77',b.tone);
+    sy=y+dy/2;tile(k,77,y,270,dy,b.tone,false);y+=dy+5;
+   }
+   y+=14;
+  }
+  h=y+5;
+ }
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" role="group" aria-label="'+esc(data.root)+'思维导图" font-family="PingFang SC,Microsoft YaHei,sans-serif"><rect width="100%" height="100%" fill="#fcfdff"/>'+edges.join('')+elements.join('')+'<rect x="79" y="'+(rootY-31)+'" width="202" height="62" rx="16" fill="#192d54"/><text x="'+mid+'" y="'+(rootY-2)+'" text-anchor="middle" fill="white" font-weight="700" font-size="'+(data.root.length>8?16:19)+'">'+esc(data.root)+'</text><text x="180" y="'+(rootY+18)+'" text-anchor="middle" font-size="12.5" fill="#cad8ff">'+esc(data.subtitle)+'</text></svg>';
+ return {svg,w,h};
+}
+function defaultScale(pane){
+ return scene.small?Math.min(1.32,pane.clientWidth/scene.w):Math.min(1.4,Math.max(.68,Math.min(pane.clientWidth/scene.w,pane.clientHeight/scene.h)));
+}
+
+function applyZoom(center=false){
+ const pane=$('#canvas'),svg=$('#canvas svg');if(!pane||!svg)return;
+ const sx=(pane.scrollLeft+pane.clientWidth/2)/Math.max(1,svg.clientWidth),sy=(pane.scrollTop+pane.clientHeight/2)/Math.max(1,svg.clientHeight);
+ let factor=zoom*defaultScale(pane);
+ if(zoom===0)factor=Math.min(pane.clientWidth/scene.w,pane.clientHeight/scene.h);
+ svg.style.width=scene.w*factor+'px';svg.style.height=scene.h*factor+'px';
+ pane.scrollLeft=svg.clientWidth*(center?.5:sx)-pane.clientWidth/2;pane.scrollTop=center&&scene.small?0:svg.clientHeight*(center?.5:sy)-pane.clientHeight/2;
+ $('#scale').textContent=Math.round(factor*100)+'%';
+}
+function mindPage(parts){
+ let data=graphSpec(parts),small=innerWidth<760;scene={...(small?smallGraph(data):diagram(data)),small,data,hash:location.hash};zoom=1;
+ $('#main').innerHTML=`<section class="intro"><div><h1>思维导图<span>${esc(data.root)}</span></h1>
+ <p>${data.index===0?(small?'点五个分支，逐层展开专题、知识点和考法。':'从中心读到专题，点分支进入下一张图。数字为考法数。'):data.parent==='#mind/exam'?'点知识点筛选大题。点最外层考法，查看例题、解法和原卷题号。':data.index===6?'点大题类别展开分图。点其他题型进入备考列表。数字为考法数。':data.parent==='#mind'?'点专题或知识点展开具体考法。右侧数字为考法数。':'点最外层考法，查看例题和解法。'}</p></div>
+ <div class="actions">${data.parent?`<a class="smallBtn" href="${data.parent}">${I('back',15)} 上一层</a>`:''}${ctrl('diagram','','下载本图','smallBtn')}${ctrl('print','',I('print',16)+' 打印','primary')}</div></section>
+ <div class="panel mindBox"><div class="mindNav"><div class="viewTabs">${join(names,(t,i)=>`<a class="${data.index===i?'chosen':''}" href="${i===0?'#mind':i===6?'#mind/exam':'#mind/'+(i-1)}">${t}</a>`)}</div>
+ <div class="zoomTools">${ctrl('zoom','-','−','','缩小')}<span id="scale"></span>${ctrl('zoom','+','+','','放大')}${ctrl('zoom','fit','全图')}${ctrl('zoom','reset','居中')}</div></div>
+ <div id="canvas">${scene.svg}</div></div>`;
+ applyZoom(true);
+ const pane=$('#canvas');let moving=false,origin=null;
+ pane.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button===0){moving=false;origin=[e.clientX,e.clientY,pane.scrollLeft,pane.scrollTop];e.preventDefault()}};
+ pane.onpointermove=e=>{if(!origin||!e.buttons)return;let dx=e.clientX-origin[0],dy=e.clientY-origin[1];if(Math.abs(dx)+Math.abs(dy)>4){moving=true;pane.scrollLeft=origin[2]-dx;pane.scrollTop=origin[3]-dy}};
+ pane.onpointerup=()=>{origin=null};
+ pane.addEventListener('click',e=>{if(moving){e.stopPropagation();e.preventDefault();moving=false}},true);
+}
+function downloadSVG(){
+ let data=(scene.small?diagram(scene.data).svg:scene.svg).replaceAll('href="#','href="https://bergman97979.github.io/beijing-math-map/#');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'image/svg+xml;charset=utf-8'}));a.download='开卷数学-'+scene.data.root+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+}
+window.addEventListener('resize',()=>{if(mode==='mind'){if(scene.small!==(innerWidth<760))mindPage(location.hash.slice(1).split('/'));else applyZoom(false)}});
+
+function clearMap(f='大题'){
+ g=-1;topic=key=s=sub='';level=-1;cur=null;from='';hide=false;detailForm='';form=f;sort=f==='大题'?'case':'count';
+}
+function clearP(){area=yr=priorityFilter=pq=paperForm=focusPaper=selectedNo=''}
+function selectCard(id){
+ const c=visible.find(x=>x.id===id);if(!c)return;
+ if(!document.body.classList.contains('hasCard'))savedMapY=window.scrollY;
+ from='';cur=c;hide=false;detailForm='';document.body.classList.add('hasCard');
+ draw(true);$('#detail').scrollTop=0;
  if(innerWidth<=968)window.scrollTo(0,0);
+ const hash=mark(c)?'#case/'+id:'#card/'+id+'/'+encodeURIComponent(form);
+ if(location.hash!==hash)history.pushState(null,'',hash);
  document.title=c.name+' · 开卷数学';
 }
 function route(){
- const [page,id]=location.hash.slice(1).split('/');
- const prev=mode;
- mode=page==='papers'?'papers':page==='log'?'log':'map';
+ if(dlg.open)dlg.close();
+ const parts=location.hash.slice(1).split('/'),[page,id]=parts;let tag='';
+ try{tag=decodeURIComponent(parts[2]||'')}catch{}
+ const prev=mode,prevHash=mode==='mind'?scene?.hash:mode==='papers'?'#papers/'+(focusPaper||''):'';
+ const oldY=$('#list')?.scrollTop||0;
+ mode=page==='papers'?'papers':page==='mind'?'mind':'map';
  document.body.classList.remove('hasCard','hasPaper');top();
  document.title='开卷数学 · 北京小学题型地图';from='';
  if(mode==='papers'){
-   if(id&&paper(id)){if(!document.querySelector('#paperList a[href="#papers/'+id+'"]'))clearP();focusPaper=id;document.body.classList.add('hasPaper')}
-   else clearP();
-   papersPage();
+   if(id&&paper(id)){
+    if(!document.querySelector('#paperList a[href="#papers/'+id+'"]')||tag)clearP();
+    focusPaper=id;document.body.classList.add('hasPaper');
+   }else clearP();
+   selectedNo=tag;papersPage();
    const a=$('.paperRow.active');if(a&&a.offsetParent)a.scrollIntoView({block:'nearest'});
- }else if(mode==='log')logPage();
- else{
-  if(page==='card'&&indexed.has(id)){
-   const link=prev==='papers'?'#papers/'+(focusPaper||''):prev==='log'?'#log':'';
-   if(!filtered().includes(indexed.get(id)))clearMap();
-   cur=indexed.get(id);from=link;hide=false;document.body.classList.add('hasCard');renderMap();
+ }else if(mode==='mind'){mindPage(parts);scene.hash=location.hash}
+ else if(page==='study'){
+  clearMap(sectionNames[Number(id)]||'大题');
+  if(form==='大题'){
+   sub=kinds[Number(tag||-1)]||'';
+   if(sub&&parts[3]!=null)key=uniq(C.filter(c=>c.forms.includes('大题')&&c.major===sub).map(c=>c.key))[Number(parts[3])]||'';
+  }
+  else if(G[Number(tag||-1)])g=Number(tag);
+  renderMap();
+ }else if(page==='knowledge'&&indexed.has(id)){
+  clearMap('全部');const c=indexed.get(id);g=c.g;topic=c.topic;key=c.key;renderMap();
+ }else if((page==='card'&&indexed.has(id))||(page==='case'&&cases.some(x=>x.id===id))){
+   const c=indexed.get(id)||cases.find(x=>x.id===id);
+   const f=mark(c)?'大题':c.forms.includes(tag)?tag:'全部';
+   if(prev!=='map'||form!==f||!filtered().includes(c)){
+     clearMap(f);
+     if(f==='大题')sub=c.major;
+   }
+   cur=c;from=prevHash;hide=false;document.body.classList.add('hasCard');renderMap();
+   $('#list').scrollTop=oldY;
    const a=$('.result.active');if(a&&a.offsetParent)a.scrollIntoView({block:'nearest'});
-  }else{clearMap();renderMap()}
+   document.title=c.name+' · 开卷数学';
+ }else{
+  if(page!=='map'||!history.state?.restore)clearMap();
+  renderMap();
  }
  window.scrollTo(0,0);
 }
 function refresh(leaf=false){
- const treeY=$('#tree').scrollTop;
- from='';hide=false;cur=null;
+ const y=$('#tree').scrollTop;
+ from='';hide=false;cur=null;detailForm='';
  document.body.classList.remove('hasCard');
  if(location.hash!=='#map')history.replaceState(null,'','#map');
  document.title='开卷数学 · 北京小学题型地图';
- $('#search').value=s;draw();
- if(leaf)$('#tree').scrollTop=treeY;
+ $('#search').value=s;draw();$('#detail').scrollTop=0;
+ if(leaf)$('#tree').scrollTop=y;
  const a=$('#tree .leaves .current')||$('#tree .twig .current')||$('#tree .group.current');
  if(leaf&&a&&a.offsetParent&&$('#tree').clientHeight<$('#tree').scrollHeight)a.scrollIntoView({block:'nearest'});
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-do]'),anchor=e.target.closest('a');
- if(anchor&&anchor.hash&&anchor.hash===location.hash){e.preventDefault();route();return}
+ if(anchor&&anchor.getAttribute('href')?.startsWith('#')){if(dlg.open)dlg.close();if(anchor.getAttribute('href')===location.hash){e.preventDefault();route();return}}
  if(!el)return;
- let v=el.dataset.v,act=el.dataset.do;
- switch(act){
+ const v=el.dataset.v;
+ switch(el.dataset.do){
+ case 'answer':{
+  const right=form==='判断'?(verdicts[cur.id][1].startsWith('对')?'A':'B'):exams[cur.id].correct;
+  $('#detail .answers').querySelectorAll('button').forEach(btn=>{
+    btn.className=btn===el?(v===right?'right':'wrong'):'';
+    btn.setAttribute('aria-pressed',btn===el?'true':'false');
+  });
+  const out=$('#detail .verdict');
+  out.textContent=v===right?'选对了。'+(form==='判断'?verdicts[cur.id][1]:cur.check):'再想一想。'+cur.methods[0].pitfall;
+  out.className='verdict '+(v===right?'yes':'no');break;
+ }
  case 'close':dlg.close();break;
  case 'guide':guide();break;
- case 'profile':profiles();break;
- case 'user':db.idx=Number(v);u=db.users[db.idx];save();dlg.close();top();if(mode==='map')draw(true);else if(mode==='log')logPage();break;
- case 'reset':clearMap();refresh();break;
- case 'marks':clearMap();only=true;refresh();break;
+ case 'coverage':coverage();break;
+ case 'root':clearMap(form);refresh();break;
+ case 'form':clearMap(v);refresh();break;
  case 'group':{
-  let to=G.includes(v)?G.indexOf(v):Number(v),same=g===to&&act==='group'&&!G.includes(v)&&!topic;
-  clearMap();g=same?-1:to;refresh(true);break;
+   let i=Number(v),same=form==='大题'?sub===kinds[i]:g===i&&!topic;
+   clearMap(form);
+   if(!same){if(form==='大题')sub=kinds[i];else g=i}
+   refresh(true);break;
  }
  case 'topic':topic=topic===v?'':v;key=s='';level=-1;refresh(true);break;
  case 'key':key=key===v?'':v;s='';level=-1;refresh(true);break;
- case 'topicJump':case 'keyJump':{
-  const c=cur;clearMap();g=c.g;topic=c.topic;if(act==='keyJump')key=c.key;refresh(true);break;
+ case 'trail':{
+  const c=cur;clearMap('全部');g=c.g;if(Number(v)>0)topic=c.topic;if(Number(v)>1)key=c.key;refresh(true);break;
  }
+ case 'switchForm':{let c=cur;clearMap(v);cur=c;$('#search').value='';draw();selectCard(c.id);$('.result.active')?.scrollIntoView({block:'nearest'});break}
  case 'lv':level=Number(v);refresh();break;
  case 'pick':selectCard(v);break;
- case 'near':{
-  const to=indexed.get(v);clearMap();g=to.g;topic=to.topic;key=to.key;$('#search').value='';visible=filtered();selectCard(v,false);break;
- }
- case 'bookmark':{
-  const y=$('#detail').scrollTop;
-  u.marks=u.marks.includes(v)?u.marks.filter(x=>x!==v):u.marks.concat(v);
-  save();draw(true);if(!cur)document.body.classList.remove('hasCard');$('#detail').scrollTop=y;
-  toast(u.marks.includes(v)?'已加入收藏':'已取消收藏');break;
- }
- case 'print':hide=false;detail();window.print();break;
- case 'hide':{const box=$('#detail'),pos=box.scrollTop;hide=!hide;detail();box.scrollTop=pos;break;}
+ case 'print':if(mode==='map'){hide=false;detail()}window.print();break;
+ case 'hide':{const box=$('#detail'),pos=box.scrollTop;hide=!hide;detail();box.scrollTop=pos;break}
  case 'refs':$('#refs').scrollIntoView({behavior:'smooth',block:'start'});break;
- case 'record':record(v);break;
- case 'outcome':{
-  const [k,val]=v.split('|');
-  if(val==='1'){
-   const m=cur.methods.find(m=>m.key===k);
-   $('#reason').innerHTML='<p>这次失误发生在哪一步？</p><div class="reasons">'+join(uniq([...m.risks,'抄写或口算','审题','其他']),r=>ctrl('mistake',k+'|'+r,esc(r),'smallBtn'))+'</div>';
-  }else attempt(k,val);
-  break;
- }
- case 'mistake':{const [k,why]=v.split('|');attempt(k,1,why);break}
- case 'undo':u.tries.splice(Number(v),1);save();logPage();toast('已经撤销该记录');break;
- case 'export':exportLog();break;
  case 'clearPaper':clearP();papersPage();break;
+ case 'filterRow':paperForm=v;pq='';selectedNo='';papersPage();break;
  case 'sourceBack':location.hash=from;break;
- case 'back':document.body.classList.remove('hasCard');history.replaceState(null,'','#map');$('.result.active')?.scrollIntoView({block:'nearest'});break;
+ case 'back':document.body.classList.remove('hasCard');history.replaceState(null,'','#map');window.scrollTo(0,savedMapY);$('.result.active')?.scrollIntoView({block:'nearest'});break;
  case 'backPapers':document.body.classList.remove('hasPaper');history.replaceState(null,'','#papers');$('.paperRow.active')?.scrollIntoView({block:'nearest'});break;
+ case 'diagram':downloadSVG();break;
+ case 'zoom':{
+  const b=$('#canvas svg').clientWidth/scene.w;
+  const factor=defaultScale($('#canvas'));
+  zoom=v==='fit'?0:v==='reset'?1:Math.min(3.5,Math.max(.25,b/factor*(v==='+'?1.22:.82)));
+  applyZoom(v==='fit'||v==='reset');break;
+ }
  }
 });
 document.addEventListener('input',e=>{
- if(e.target.id==='search'){const val=e.target.value;clearMap();s=val;refresh()}
+ if(e.target.id==='search'){const val=e.target.value;clearMap('全部');s=val;refresh()}
  if(e.target.id==='paperQuery'){pq=e.target.value;document.body.classList.remove('hasPaper');showPapers()}
 });
 document.addEventListener('change',e=>{
  const {id,value}=e.target;
- if(id==='scope'){scope=value;score();refresh()}
+ if(id==='scope'){scope=value;refresh()}
  if(id==='sort'){sort=value;refresh()}
- if(['area','yr','kind'].includes(id)){
-  if(id==='area')area=value;if(id==='yr')yr=value;if(id==='kind')kind=value;showPapers();
+ if(['area','yr','priority','paperForm'].includes(id)){
+  if(id==='area')area=value;if(id==='yr')yr=value;if(id==='priority')priorityFilter=value;if(id==='paperForm')paperForm=value;
+  selectedNo='';showPapers();
  }
 });
-document.addEventListener('submit',e=>{
- if(e.target.id!=='add')return;
- e.preventDefault();let name=$('#name').value.trim();
- if(!name||db.names.includes(name)){toast('请换一个未使用的代号');return}
- db.names.push(name);db.users.push(base());db.idx=db.users.length-1;u=db.users[db.idx];
- save();dlg.close();top();if(mode==='map')draw(true);else if(mode==='log')logPage();
-});
-dlg.addEventListener('click',e=>{if(e.target===dlg&&e.clientX<dlg.getBoundingClientRect().left||e.target===dlg&&e.clientX>dlg.getBoundingClientRect().right)dlg.close()});
+dlg.addEventListener('click',e=>{if(e.target===dlg&&(e.clientX<dlg.getBoundingClientRect().left||e.clientX>dlg.getBoundingClientRect().right))dlg.close()});
 document.addEventListener('keydown',e=>{
  if(dlg.open||/INPUT|SELECT/.test(e.target.tagName))return;
  if(e.key==='/'&&$('.search input')){e.preventDefault();$('.search input').focus()}
 });
 window.addEventListener('hashchange',route);
-route();
-
+clearMap();route();
 })();

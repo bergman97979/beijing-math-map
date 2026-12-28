@@ -8,12 +8,12 @@
 质数与合数|大于 1 的自然数中，恰好只有 1 和本身两个因数的是质数。|nprime nprimesum ntwin nfactors
 奇偶性|能被 2 整除的整数是偶数。两个奇数的和是偶数。|nodd noddsum
 整除与余数|被除数等于除数乘商再加余数。余数小于除数。|nnewdiv nmod nrem
-公因数与公倍数|公因数可以把各个数都整除。公倍数同时是各个数的倍数。|ngcd nlcm
+公因数与公倍数|公因数可以把各个数都整除。公倍数同时是各个数的倍数。|ngcd nlcm gcdpair
 命题与反例|要否定“总是成立”，只需找一个符合前提的反例。|nrefute nsquare
 整数加减法|相同数位对齐。满十向前一位进一，退一当十。|nadd nsub
 整数乘除法|乘法可以表示相同加数的和。除法可以求份数或每份数。|nmul ndiv npartial ntens nzeroop
 小数加减法|小数点对齐。末尾补零不改变小数的大小。|decadd
-小数乘除法|乘法看两个因数一共有几位小数。除法中被除数和除数可以同时扩大相同倍数。|ndmul ndint nddiv ndivint
+小数乘除法|乘法看两个因数一共有几位小数。除法中被除数和除数可以同时扩大相同倍数。|ndmul ndint nddiv ndivint narea
 四则运算顺序|有括号先算括号里面。先乘除后加减。同一级从左到右。|order nparen nchain
 交换律与结合律|加法或乘法可以交换次序、改变分组。连减可以减去两数之和。|nsum assoc nminuspair
 乘法分配律|两个数的和乘一个数，等于分别相乘再相加。这个等式能反过来用。|dist nexpand ncomp
@@ -21,15 +21,15 @@
 分数与除法|把 a 平均分成 b 份，每份是 a/b。这里 b 不能为 0。|share ndfrac
 分数加减法|只有相同的分数单位才能直接相加减。先通分，再加减。|nsame ndiff nwholeminus nfcombine
 分数乘法|一个数乘几分之几，表示求这个数的几分之几。|nfint nfmul nfarea
-倒数与分数除法|两个数的积是 1，它们互为倒数。除以非零数等于乘它的倒数。|recip nfdiv nunitdiv nintegerdivide fchain
+倒数与分数除法|两个数的积是 1，它们互为倒数。除以非零数等于乘它的倒数。|recip nfdiv nfwhy nunitdiv nintegerdivide fchain
 分数四则混合|先认清运算顺序，再决定要通分还是约分。|nfracorder mixed nfmix fparen
 部分与整体|整体 × 所占分率 = 部分。先找谁是单位“1”。|of whole part unitone fold
 实际比率|合格率、出勤率的分母是相应的总数。写清取近似值的要求。|rate rateapprox
 增减变化|变化率以原量为标准。变化后占原量的 1 加或减去变化率。|left rise fall after before diffshare chain discountbase
-折扣的含义|八折付原价的 80%，省下 20%。实付和省下的钱加起来等于原价。|discount save sale saveamt rtwice
+折扣的含义|八折付原价的 80%，省下 20%。实付和省下的钱加起来等于原价。|discount save sale saveamt rtwice discfind
 利率、税率与利润率|利息看本金和期限。税款看计税金额。利润率要看题目指定的基准。|interest tax profit
 分段计费|看清每一段的起点和终点。分段算完再合计。|tier tariff claim claimback
-预算与优惠|先看优惠的使用条件，再比较实际要付的总价。|budget stack
+预算与优惠|先看优惠的使用条件，再比较实际要付的总价。|budget stack voucher repeatcut
 比与比值|两个数相除又叫这两个数的比。比的后项不能为 0。|simplify rval equalratio
 按比分配|把比的前后项看成份数。总量对应总份数，差对应份数差。|rknown rsum rtotal rdiff rrange ratioleft rcond concentrate
 连比与转化|有共同的量先统一份数。比可以转成分数，整体与部分要对应。|rlink samepart rchange rparts rreverse rtochange
@@ -45,8 +45,8 @@
 段数与次数|一根绳子每剪一次就多一段。是否封闭会改变端点的计数。|cut
 速度、时间和路程|匀速时，路程 = 速度 × 时间。路程和速度里的长度单位要一致。|travel return dog speedfall
 相遇与追及|相向而行，间距按速度和缩小。同向追及，间距按速度差缩小。|meet chase turnmeet
-工作总量与效率|工作总量 = 效率 × 时间。合作时要把同一时间内的工作量相加。|work schedule pump
-常用量与单位|先辨认测量对象，再想合适的单位和相邻单位间的进率。|chooseunit length mass money
+工作总量与效率|工作总量 = 效率 × 时间。合作时要把同一时间内的工作量相加。|work schedule pump speedrise team
+常用量与单位|先辨认测量对象，再想合适的单位和相邻单位间的进率。|chooseunit length mass oldmass money
 面积、体积与容积单位|长度单位的进率是 10 时，相应面积单位进率是 100，体积单位进率是 1000。|areaunit liter volumeunit land
 时刻与时长|时刻表示时间点。两个时刻之间经过的时间是时长。|time clock calendar clockcmp
 数对与位置|数对先写列再写行。移动时分别看列和行的变化。|point gpointspace gtranslate
@@ -56,23 +56,23 @@
 图形的放缩|对应边长按同一倍数变化。面积按边长倍数的平方变化。|zoom gzoomarea gzoomtest
 轴对称|对应点到对称轴的距离相等。对应点的连线垂直于对称轴。|gsymtest gsymfill symdraw
 从不同方向观察|从一个方向只能看见投影轮廓。重合的部分可能被挡住。|views gviewsmax gtop gside gbuild gidentify
-立体图形的展开|折叠后共边的面相邻。相对的面不能共边。|gnet gopp gvertex gcorner gnetbase gmaxvertex
+立体图形的展开|折叠后共边的面相邻。相对的面不能共边。|gnet gopp gvertex gcorner gnetbase gmaxvertex gdiceop
 直线与位置关系|同一平面内不相交的两条直线互相平行。相交成直角的两条直线互相垂直。|gline gparallel gperp
 角的度量|角的大小取决于两条边张开的程度。平角为 180°，周角为 360°。|ganglemeasure gangleadd gangledraw
 三角形的边和角|任意两边之和大于第三边。三角形内角和为 180°。|gtri gisotri gangles gangratio gisoangle gwood
 底、高与面积|三角形面积 = 底 × 对应的高 ÷ 2。高必须垂直于底。|gtriarea gtriheight gdrawarea gsamebase gdiffarea
-四边形的面积|平行四边形面积是底乘高。梯形面积是上下底之和乘高再除以 2。|gparacoord gtrapezoid grhombus grectarea gsquarearea gpara gparadraw
+四边形的面积|平行四边形面积是底乘高。梯形面积是上下底之和乘高再除以 2。|gparacoord gtrapezoid grhombus grectarea gsquarearea gpara gparadraw gparafill
 周长与边界|沿外边界走一圈的长度是周长。内部相接的边不计入外周长。|grectper gframe
-组合图形与拼接|可以用分割、平移或补全把复杂图形转成基本图形。|gcompound gpieces gpiecewidth gcutflat gtrianglepair gcuttri gtrapcompound gcutmax
+组合图形与拼接|可以用分割、平移或补全把复杂图形转成基本图形。|gcompound gpieces gpiecewidth gcutflat gtrianglepair gcuttri gtrapcompound gcutmax gdiagarea gcutper
 圆的周长与面积|直径是半径的 2 倍。周长是 πd，面积是 πr²。|gcirc gcircle gdrawcircle gcenter rearrange grearrbase gfillcircle
 圆弧与扇形|扇形占整圆的比例等于圆心角除以 360°。弧长不含两条半径。|gsector gsectors gsectordraw garcs gsemis groute gcompsemi gsectortri
 测量与估计|先选参照物，再确定单位和大致范围。|gmeasure gestimate
-长方体与正方体的体积|体积是底面积乘高。容积要用内部尺寸来算。|gcapacity gboxvol gblocks gcubevol gboxcapacity gcconepack
-棱长与表面积|先数清哪些棱或面需要计算。表面积是外表面面积之和。|gedge gopenbox gtie gjoin gthreefaces gcubesurf gboxsurf
-液面变化与排水|浸入水中的部分排开同体积的水。先检查有没有水溢出。|gwater gdisplace goverflow grange ginvert
+长方体与正方体的体积|体积是底面积乘高。容积要用内部尺寸来算。|gcapacity gboxvol gblocks gcubevol gboxcapacity gcconepack gboxwall boxmax
+棱长与表面积|先数清哪些棱或面需要计算。表面积是外表面面积之和。|gedge gopenbox gtie gjoin gthreefaces gcubesurf gboxsurf gcornercut
+液面变化与排水|浸入水中的部分排开同体积的水。先检查有没有水溢出。|gwater gdisplace goverflow grange ginvert gpool gbottle gdispvol
 圆柱的展开与表面积|圆柱侧面沿高剪开，展开长方形的两边分别是底面周长和高。|gcnet gcwrap gcside gcopen carea gbottompaper gcwrapvol
-圆柱体积与容积|圆柱体积 = 底面积 × 高。体积与表面积的单位不同。|cvol cpath gcinside gccapacity ghollow gpacking gcslice gcrotate gcmax gcball
-圆锥与等底等高|圆锥体积是等底等高圆柱体积的三分之一。|gcone gconenet gconerotate carve gconecube gcratio gcequal gccombo gconesand gconehole
+圆柱体积与容积|圆柱体积 = 底面积 × 高。体积与表面积的单位不同。|cvol cpath gcinside gccapacity ghollow gpacking gcslice gcrotate gcmax gcball gcsliceback gcwrong
+圆锥与等底等高|圆锥体积是等底等高圆柱体积的三分之一。|gcone gconenet gconerotate carve gconecube gcratio gcequal gccombo gconesand gconehole gconeview
 基数、序数与大小|总数回答有几个，序数回答第几个。整数比大小先看位数。|nordinal nones nwholecmp
 凑十与破十|加法可以先凑成十，减法可以先从十里面减。|ntenadd ntensub
 表内乘除法|乘法把几个相同的数合起来。除法用乘法口诀反过来想。|nmultab ndivtab nrembasic
@@ -85,22 +85,59 @@
 统计图的选择|比较数量看条形。观察变化看折线。部分占整体的比例看扇形。|schartkind bar
 扇形统计图|整圆表示 100%。占比相加为 1，圆心角相加为 360°。|pie spie sector
 多图对照|找出不同图中代表同一数量的项目。先对应总数，再对应各部分。|charts sconvert sgraphs
-折线统计图|先读横轴、纵轴和一格代表多少，再看各段增减。|sline strend sfillline stime
+折线统计图|先读横轴、纵轴和一格代表多少，再看各段增减。|sline strend sfillline stime sdist
 数据支持的结论|区分图中已发生的事实与根据趋势做的推测。结论要写明范围。|spredict sclaim scomparegraphs ssuggest sstable sframe sthreshold
 随机现象|结果可能有多种。发生机会大也不保证一定发生。|schance sweather
-可能性的大小|每种基本结果等可能时，可以比较满足条件的结果数。|sball scount sfair scoprime
+可能性的大小|每种基本结果等可能时，可以比较满足条件的结果数。|sball scount sfair scoprime sbag
 频率与推断|试验次数较多时，可以用出现的比例估计可能性的大小。|strial
-图形递推|看每次增加了多少，找出重复计算的边或点。|tlinear tgrid tparity
+图形递推|看每次增加了多少，找出重复计算的边或点。|tlinear tgrid tparity ttriangle oddsquare
 数表与对应|把变化前后的数放在同一行或列，观察差、倍数和位置。|tstep ttable tmap tfracrule
 周期规律|完整重复一轮的项数是周期。除尽时对应这一轮的最后一项。|tcycle
 分组与保证|按可能的结果分组。先考虑最不利的情况。|scale3 tpigeon
 有序列举|按固定次序列出所有情况，检查有无遗漏和重复。|tpairs toutfit
 最优安排|明确最小化的是等待时间、总时间还是总价，逐项比较可行方案。|tqueue tcook tcost tinvoice
-间隔与端点|在一条线段上，两端都计入时点数比间隔数多 1。|tplant
+间隔与端点|在一条线段上，两端都计入时点数比间隔数多 1。|tplant tbreak
 重复与重叠|两组数量相加后，两组共有的部分多算了一次。|toverlap
 数学史与方法|把数学问题、解决问题的方法和相关背景联系起来。|history tconvert task
 切拼与等周长|切拼后面积守恒。周长相同的不同图形，面积可以不同。|gtrapcut gisoper
 旋转的角度|匀速转动时，经过的时间占一周时间的几分之几，转角就占 360° 的几分之几。|gwheel
-切割圆柱|一次切开会多出两个切面。先辨认切面形状，再根据尺寸求面积。|gcsaw gcslant gcaxial
+切割圆柱|一次切开会多出两个切面。先辨认切面形状，再根据尺寸求面积。|gcsaw gcslant gcaxial arch
 圆与组合图形|先分清直线和圆弧。正方形内最大圆的直径等于正方形的边长。|gcutcircle gbelt
 等量相减|两组里相同的部分可以同时去掉，差保持不变。|gballsum
+倒置与空段体积|满瓶用掉的水量等于新出现的空段体积。倒置后找到形状规则的空气柱。|dminvert
+等高图形的面积|平行四边形的面积为底乘高，等底等高三角形的面积是它的一半。只改变底或高时，可以单独计算新增部分。|dmparadouble dmextend
+圆与扇形的面积|圆的面积为 πr²。扇形面积对应圆的一部分，分清弧线内外再加减。|dmcarea dmshade
+组合立体的表面|相接的两个面不再外露。每增加一对接触面，外表面积减少两个面的面积。|dmblocks
+比较糖水浓度|糖水总质量等于糖的质量加水的质量。比较甜度必须先统一比较标准。|dmmixture
+体积不变与底高变化|圆锥体积是底面积乘高再除以 3。同一种立体体积不变时，底面积和高成反比例。|dmsand dmcone
+数对与图形验证|按数对连点后，通过平移和数格核对边的长短及方向。|dmpoly
+寻找不变量|只有一种数量改变时，把不变的量化成相同份数，再对照变化前后的比。|dmratplus
+路程相同的变速问题|两人到中点的路程相同。先明确实际各走了多久，比较速度与用时的比。|dmmidpoint
+用刻度差量角|两条边落在同一圈刻度的两个位置上。用较大读数减去较小读数。|dmangle
+行程图中的速度|同样的时间走得越远，平均速度越快。行程图上的水平段表示这一段时间路程不变。|dmline
+输入和输出|把候选规则代回多组数据检验。只符合个别数据还不能确定规律。|dmsquare
+整数混合运算中的括号|先把括号内算成一个数，再进行外部运算。除数整体不能拆成两项分别除。|dmiparen
+相反数与绝对值|燕山卷拓展。关于原点对称的两点表示的数互为相反数，一个数的绝对值表示对应点到原点的距离。|dmopposite dmabs dmabsadd
+抽样与全面调查|需要逐个知道结果时应全面调查。估计总体情况时可考虑选择有代表性的样本。|dmsurvey
+平均分与保证人数|把人数尽量平均分配。还有余数时，至少有一组的人数比整数商多 1。|dmguarantee
+包装与材料|先由摆法还原外部长宽高。计算用料时只计需要覆盖的面。|upbag
+圆锥体积与流量|等底圆锥体积之比等于高的比。每分钟流量一定时，漏沙量与所需时间成正比。|uphour
+固定费用与折扣差|两种优惠相差的折扣额等于固定费用时，两种方案花费相同。|updeal upfee
+内切圆与分格|正方形内最大圆的直径等于边长。把边分成几等份，小格总数就是份数的平方。|upcircle
+多次取走与还原|每次取走后的保留比例都要以当时的数量为基准。可以按相反顺序倒推。|upback
+环形追及|沿行进方向从快者起点到慢者起点的路程，是第一次追上要补的路程差。|uplap
+消耗量与余量|匀速消耗时，消耗量与时间成正比。消耗量与余量之和始终等于原量。|upburn
+抽样与估计|可以用有代表性的样本中某一类的占比估算全体中这一类的数量，结果可能有偏差。|upsample
+杠杆平衡|平衡尺两侧各在一个挂点放同样重的珠子，平衡时两边珠数与相应挂点距离的乘积相等。|uplever upshift
+比较量与方程|比某个量多几分之几，就把这个量看成单位“1”，列出总量与增加量的关系。|upprice
+先优惠再加费|先求指定的计费基准。总支出等于实价加额外费用。|uptaxed
+定长线段分成两个直径|两段直径之和不变。分点对称时，两个圆交换位置，面积和不变。|uptwin
+四边形的分类|四个角都是直角的平行四边形是长方形。四边相等的长方形是正方形。|gquadset
+会员与按次收费|有固定费用时要先算一个周期内的总次数，再比较总支出。|membership balancefee
+圆柱的体积推导|等底等高的圆柱和长方体体积相等。先求底面积，再乘高。|gcproof
+乘方与重复相乘|若干个相同的因数相乘，可以用乘方表示。|power
+疏刻度测量|直尺上两条刻度线之间的长度等于读数之差。|sparse
+配速与时间|配速表示单位路程需要的时间。用时等于配速乘路程。|pace
+盈亏与差量|在两次分配中，剩余量之差等于每份用量的变化乘份数。|surplus
+组合图形中的阴影|先分清哪些图形包含哪些图形，再选合适的加减关系。|semicut
+折叠与面积|纸片重叠时，剪去的总面积要计入相应层数。|gfoldloss
