@@ -21,8 +21,8 @@ window.exampleFigure=function(id){
  break;
  case 'rotate':z=grid(64,10,7,7,17)+path('M115 61L166 27')+dot(115,61)+dot(166,27)+txt(104,57,'O')+txt(176,24,'P')+path('M115 61L149 112',green)+dot(149,112)+txt(162,118,'P′')+path('M166 27A61 61 0 0 1 149 112',green,'none',true);break;
  case 'gtrapezoid':case 'gtrapcut':
- z=path('M44 100L95 32H163L214 100Z',ink,fill)+txt(129,23,'4')+txt(129,118,'10');
- if(id==='gtrapcut')z+=path('M163 32L112 100',green,'none',true)+txt(110,117,'P',green)+txt(55,61,'5')+txt(204,61,'5');
+ z=path('M44 100L95 32H163L214 100Z',ink,fill)+txt(129,23,'4')+txt(129,130,'10');
+ if(id==='gtrapcut')z+=path('M163 32L112 100',green,'none',true)+txt(108,115,'P',green)+txt(55,61,'5')+txt(204,61,'5');
  else z+=path('M95 32V100M95 92h8v8',green,'none',true)+txt(107,73,'4',green);break;
  case 'gtriarea':z=path('M62 111V15L190 111Z',ink,fill)+path('M62 102h9v9')+txt(50,68,'6')+txt(128,128,'8')+txt(143,59,'10');break;
  case 'grectarea':case 'gsymtest':case 'gframe':case 'gcutcircle':case 'gsquarearea':case 'gcenter':{

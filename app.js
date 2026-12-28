@@ -26,7 +26,7 @@ const indexed=new Map(C.map(c=>[c.id,c])), paper=id=>P.find(p=>p.id===id);
 const regular=P.filter(p=>p.complete), strict=regular.filter(p=>p.kind==='毕业期末');
 const entries=sum(P,p=>p.items.length), districts=uniq(P.map(p=>p.district)), methods=sum(C,c=>c.methods.length);
 const keyCount=uniq(C.map(c=>c.key)).length;
-const normalize=s=>s.toLowerCase().replace(/[\s，、。？“”]/g,'');
+const normalize=s=>s.toLowerCase().replaceAll('鸡兔同笼','鸡兔').replaceAll('打8折','打八折').replaceAll('数对位置','数对').replaceAll('折价','折扣').replace(/[\s，、。？“”]/g,'');
 for(const c of C){
  c.sources=P.map(p=>({p,rows:p.items.filter(r=>r[2]===c.id)})).filter(x=>x.rows.length);
  c.school=c.sources.filter(x=>x.p.extra).length;
@@ -183,10 +183,10 @@ function guide(){
  const absent='东城 西城 朝阳 丰台 石景山 海淀 门头沟 房山 通州 顺义 昌平 大兴 怀柔 平谷 密云 延庆'.split(' ').filter(x=>!districts.includes(x));
  modal('数据说明',`<div class="read">
  <h3>范围与来源</h3>
- <p>聚焦北京小学六年级下学期毕业、期末复习。按小学一至六年级内容补基础，数与代数拆为“数与运算”和“数量关系”。目前有 ${keyCount} 个知识点，${C.length} 种题型，${methods} 套解法。其中 ${C.filter(c=>c.sources.length).length} 种有样卷线索。其余是补充题。</p>
+ <p>聚焦北京小学六年级下学期毕业、期末复习。按小学一至六年级内容补基础，数与代数拆为“数与运算”和“数量关系”。目前有 ${keyCount} 个知识点，${C.length} 种题型，${methods} 套解法。其中 ${C.filter(c=>c.sources.length).length} 种有样卷线索。其余是补充题。每题给出可比较的常用解法，还可以继续补充其他方法。</p>
  <p>${ext('https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html','教育部课程标准')}　${ext('https://www.beijing.gov.cn/zhengce/zcjd/202407/t20240716_3750528.html','北京教材选用')}　${ext('https://www.51jiaoxi.com/sx/tb_b47844/','北京版目录')}　${ext('https://www.renjiaoshe.com/xiaoxueshuxue/','人教版目录')}　${ext('https://www.renjiaoshe.com/beishidaxxsx/','北师大版目录')}</p>
  <p>按教材主题归纳，未逐页对齐各版课本。覆盖 ${districts.length} 区、${P.length} 份公开资料。${absent.length?'待补区域有'+absent.join('、')+'。':''}每条记录提炼一道小题或一项考法。复合题标出主要入口，可能还要用其他知识。例题为自编，数字和情境与原题可能不同。</p>
- <h3>高频指样本里的出现比例</h3><p>分母用可核对题型的整卷。当前是 ${sample().length} 套。每套出现同一题型多次只记一次。可切换范围，排除练习卷及指导卷。</p>
+ <h3>高频指样本里的出现比例</h3><p>${join([4,3,2,1,0],i=>freqs[i]+' '+C.filter(c=>c.lv===i).length+' 种　')}</p><p>分母用可核对题型的整卷。当前是 ${sample().length} 套。每套出现同一题型多次只记一次。可切换范围，排除练习卷及指导卷。</p>
  <p>高频 ≥ 50%。中频 ≥ 25% 且低于 50%。低频大于 0 且低于 25%。其余分成“仅补充卷”和“待补样本”。分档是复习约定。样本分布不均，不能推算全市命题概率。</p>
  <h3>名校优先如何排序</h3><p>参考 ${ext('https://www.xscxx.com/youshengxiao/hdqysx/202501188421.html','2025 海淀民间小学梯队')} 的第一梯队，收录署名清华附小的小升初资料和中关村一小的模拟题。排名来自民间，资料署名未经学校确认。</p>
  <p>每份上述校卷计 2 分，其他整卷或节选每份计 1 分。分数只影响“名校优先”的顺序。校卷、节选始终不计入整卷频率。</p>
@@ -227,6 +227,7 @@ function selectCard(id,savePlace=true){
  const active=$('.result.active');
  if(active&&active.offsetParent)active.scrollIntoView({block:'nearest'});
  if(location.hash!=='#card/'+id)history.pushState(null,'','#card/'+id);
+ if(innerWidth<=968)window.scrollTo(0,0);
  document.title=c.name+' · 开卷数学';
 }
 function route(){
@@ -236,7 +237,7 @@ function route(){
  document.body.classList.remove('hasCard','hasPaper');top();
  document.title='开卷数学 · 北京小学题型地图';from='';
  if(mode==='papers'){
-   if(id&&paper(id)){focusPaper=id;document.body.classList.add('hasPaper')}
+   if(id&&paper(id)){if(!document.querySelector('#paperList a[href="#papers/'+id+'"]'))clearP();focusPaper=id;document.body.classList.add('hasPaper')}
    else clearP();
    papersPage();
    const a=$('.paperRow.active');if(a&&a.offsetParent)a.scrollIntoView({block:'nearest'});
@@ -259,7 +260,7 @@ function refresh(leaf=false){
  document.title='开卷数学 · 北京小学题型地图';
  $('#search').value=s;draw();
  if(leaf)$('#tree').scrollTop=treeY;
- const a=$('#tree .current:last-of-type');
+ const a=$('#tree .leaves .current')||$('#tree .twig .current')||$('#tree .group.current');
  if(leaf&&a&&a.offsetParent&&$('#tree').clientHeight<$('#tree').scrollHeight)a.scrollIntoView({block:'nearest'});
 }
 document.addEventListener('click',e=>{
@@ -295,7 +296,7 @@ document.addEventListener('click',e=>{
   toast(u.marks.includes(v)?'已加入收藏':'已取消收藏');break;
  }
  case 'print':hide=false;detail();window.print();break;
- case 'hide':hide=!hide;detail();break;
+ case 'hide':{const box=$('#detail'),pos=box.scrollTop;hide=!hide;detail();box.scrollTop=pos;break;}
  case 'refs':$('#refs').scrollIntoView({behavior:'smooth',block:'start'});break;
  case 'record':record(v);break;
  case 'outcome':{

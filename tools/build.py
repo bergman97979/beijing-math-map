@@ -40,13 +40,14 @@ for bank in ['num','app','geo','stat','special']:
         key,note=knowledge.get(cid,(topic,cue))
         cards.append(dict(id=cid,g=group,topic=topic,name=name,key=key,note=note,cue=cue,q=question,a=answer,check=check,methods=variants))
 missing = ids - knowledge.keys()
-print('知识点补录',len(missing),' '.join(sorted(missing)))
+assert not missing, sorted(missing)
 assert not (knowledge.keys()-ids),knowledge.keys()-ids
 assert not (links.values() and set(links.values())-ids),set(links.values())-ids
 for f in sorted((data/'raw').glob('*.json')):
     for p in read(f):
         assert p['url'].startswith('https://') and p['id'] not in {v['id'] for v in papers}
         assert p['items'] and not (p['complete'] and p.get('extra'))
+        assert len({r[0] for r in p['items']})==len(p['items']), p['id']
         for row in p['items']:
             num,description,tag=row
             target=links.get(description,links.get(tag,tag))
