@@ -42,6 +42,12 @@ small{font-size:16px;color:var(--muted)}
 .row svg{color:#7384a2;width:20px}
 .method{padding:10px 28px}
 .method p{font-size:21px;line-height:1.75;padding:16px 0;font-weight:550;text-wrap:pretty}
+.more{border-top:1px solid var(--line)}
+.more summary{padding:16px 0;font-weight:600;font-size:18px;color:var(--blue);cursor:pointer}
+.more[open] summary{padding-bottom:0}
+.more p{font-size:18px}
+.check{display:flex;align-items:baseline;gap:12px;padding:15px 0;border-top:1px solid var(--line);color:#174682;font-size:17px;line-height:1.65}
+.check b{font-size:15px;white-space:nowrap;background:#eaf3ff;border-radius:8px;padding:2px 9px}
 .method p+p{border-top:1px solid var(--line)}
 .source{background:var(--blue);border-radius:18px;justify-content:space-between;gap:6px;margin-top:26px;padding:19px 23px;color:white;flex-wrap:wrap}
 .source b{gap:6px;font-size:19px}

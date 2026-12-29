@@ -54,7 +54,26 @@ const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const back = (url,text) => `<a class="back" href="${url}">${arrow}${esc(text)}</a>`;
 const link = (href,body) => `<a class="row" href="${href}">${body}${arrow}</a>`;
 const rows = arr => `<div class="rows">${arr.join('')}</div>`;
-const tidy = s => s.toLowerCase().replace(/[\s、，和的与]/g,'');
+const tidy = s => s.normalize("NFKC").toLowerCase().replace(/[\s、，。？?！!（）()“”‘’：:的与]/g,'');
+const broadWords = new Set('面积 时间 单位 几个 长度 多少 大小 关系 加减 乘除 比值 数量 总数'.split(' '));
+function rankTopic(t,group,key){
+  const name=tidy(t.name), words=[...new Set(t.keys.split(' ').map(tidy))];
+  if(!key) return -1;
+  if(name===key) return 0;
+  if(words.includes(key)) return name.includes(key)?0.5:1;
+  if(name.includes(key)) return 2;
+  if(words.some(w=>w.includes(key))) return 3;
+  if(tidy(group).includes(key)) return 4;
+  // Let a child paste a short question, even with quantities between the clues.
+  const phrases=[name,...words].filter(w=>w.length>=2 && key.includes(w));
+  const titles=t.name.split(/[、和与或]/).map(tidy);
+  for(const w of titles) if(w.length>=2 && key.includes(w) && !phrases.includes(w)) phrases.push(w);
+  const clues=phrases.filter(w=>!phrases.some(v=>v!==w && v.includes(w)));
+  const points=clues.reduce((n,w)=>n+w.length*w.length*(broadWords.has(w)?0.3:1),0);
+  if(points>0) return 5+1/points;
+  if([...t.lines,...(t.detail||[])].some(s=>tidy(s).includes(key))) return 7;
+  return -1;
+}
 const target = (i,j) => `#topic/${i}/${j}`;
 
 function home() {
@@ -73,11 +92,11 @@ function home() {
     if(!key) { results.innerHTML=`<div class="tiles">${tiles}</div>`; return; }
     const hits = [];
     groups.forEach((g,i) => g.topics.forEach((t,j) => {
-      const rank=[t.name,t.keys,g.name,t.lines.join(' ')].findIndex(s => tidy(s).includes(key));
+      const rank=rankTopic(t,g.name,key);
       if(rank<0) return;
       hits.push({rank,html:link(target(i,j)+'/'+encodeURIComponent(q),esc(t.name))});
     }));
-    results.innerHTML = hits.length ? rows(hits.sort((a,b)=>a.rank-b.rank).map(h=>h.html))
+    results.innerHTML = hits.length ? rows(hits.sort((a,b)=>a.rank-b.rank).filter(h=>hits[0].rank>=5 || h.rank<5).map(h=>h.html))
       : '<p role="status">没找到，试试更短的词。</p><a class="back" href="#map">看全部题型</a>';
   }
   try { if(location.hash.startsWith('#search/')) input.value=decodeURIComponent(location.hash.slice(8)); } catch {}
@@ -97,12 +116,12 @@ function group(i) {
 
 // Each number points to an existing topic in the same group.
 const branches = [
-  [['认识数',[0,1,2]], ['四则运算',[3,4,5]], ['方程与单位',[6,7]]],
+  [['认识数',[0,1,2,9,12]], ['计算与方程',[8,3,4,5,13,6]], ['计量与时间',[7,10,11]]],
   [['占比与互化',[0,6]], ['看增减',[1,2]], ['折扣与利息',[3,4,5]]],
-  [['比和比例',[0,1,2,3]], ['行程与工程',[4,5,6]], ['计费与比价',[7,8]]],
-  [['多边形',[0,1]], ['圆和扇形',[2,3]], ['位置与变化',[4,5,6]]],
-  [['面积和体积',[0,1,2]], ['装水与排水',[3,4]], ['看形状',[5,6]]],
-  [['图表与平均数',[0,1,2,3]], ['机会大小',[4]], ['找规律',[5,6]]]
+  [['比和比例',[0,1,2,3]], ['行程与工程',[4,5,6]], ['数量与费用',[9,7,8,10]]],
+  [['角与多边形',[7,0,1]], ['圆与剪拼',[2,3,8]], ['位置与变化',[4,5,6]]],
+  [['面积和体积',[0,1,2,7]], ['装水与排水',[3,4]], ['看形状',[5,6]]],
+  [['图表与平均数',[1,0,8,2,3]], ['机会大小',[4]], ['规律与推理',[5,6,7]]]
 ];
 
 function mindMap(i) {
@@ -171,11 +190,19 @@ let resizeMap;
 
 function topic(i,j,query,fromMind=false) {
   const g=groups[i], t=g.topics[j], p=papers[t.paper];
-  const label=t.number.includes('、') ? '第'+t.number.replace('、','大题第')+'小题' : '第'+t.number.replace(/[①②③④]$/, '')+'题'+(t.number.match(/[①②③④]$/)?.[0]||'');
+  const key=query ? tidy(decodeURIComponent(query)) : '';
+  const showMore=key && t.extra && [t.extra,...t.detail].some(s=>
+    tidy(s).includes(key) || key.includes(tidy(s)) ||
+    t.keys.split(' ').some(w=>w.length>=2 && key.includes(w) && s.includes(w))
+  );
+  const label=t.number.includes('（') ? '第'+t.number.replace('（','题（') : t.number.includes('、') ? '第'+t.number.replace('、','大题第')+'小题' : '第'+t.number.replace(/[①②③④]$/, '')+'题'+(t.number.match(/[①②③④]$/)?.[0]||'');
   main.innerHTML=`<section class="narrow t${i}">
     ${fromMind ? back('#mind/'+i,g.name+'导图') : query ? back('#search/'+query,'搜索结果') : back('#group/'+i,g.name)}
     <h1>${esc(t.name)}</h1>
-    <div class="method">${t.lines.map(line=>`<p>${esc(line)}</p>`).join('')}</div>
+    <div class="method">${t.lines.map(line=>`<p>${esc(line)}</p>`).join('')}
+      ${t.extra ? `<details class="more" ${showMore?"open":""}><summary>${esc(t.extra)}</summary>${t.detail.map(s=>`<p>${esc(s)}</p>`).join('')}</details>` : ''}
+      <div class="check"><b>检查</b><span>${esc(t.check)}</span></div>
+    </div>
     <a class="source" href="${esc(p.url)}#page=${t.page}" target="_blank" rel="noopener">
       <b>看原题 ${external}</b><span>${p.year} 年${p.district} · ${label}</span>
     </a></section>`;
