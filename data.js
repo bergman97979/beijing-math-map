@@ -6,7 +6,6 @@ const papers = {
   "ft2025": {"district": "丰台", "year": 2025, "kind": "毕业卷", "url": "https://cdn.xschu.com/zixunzhan/17498018989572025%E4%B8%B0%E5%8F%B0%E5%8C%BA%E5%85%AD%E5%B9%B4%E7%BA%A7%E6%95%B0%E5%AD%A6%E6%AF%95%E4%B8%9A%E8%AF%95%E5%8D%B7.pdf"},
   "dc2024": {"district": "东城", "year": 2024, "kind": "毕业卷", "url": "https://cdn.xschu.com/1718336124536%E4%B8%9C%E5%85%AD%E6%95%B0.pdf"},
   "ft2024": {"district": "丰台", "year": 2024, "kind": "毕业卷", "url": "https://cdn.xschu.com/1718261483007%E4%B8%B0%E5%85%AD%E6%95%B0.pdf"},
-  "tz2024": {"district": "通州", "year": 2024, "kind": "毕业卷", "url": "https://cdn.xschu.com/zixunzhan/17500533007302024%E9%80%9A%E5%B7%9E6%E5%B9%B4%E7%BA%A7%E6%95%B0%E5%AD%A6.pdf"},
   "dx2023": {"district": "大兴", "year": 2023, "kind": "期末卷", "url": "https://cdn.xschu.com/zixunzhan/202401/35ff17b0-6315-4560-a917-c41afe883514.pdf"},
   "ft2023": {"district": "丰台", "year": 2023, "kind": "毕业卷", "url": "https://cdn.xschu.com/zixunzhan/202401/b90c7cad-c547-4de9-9a09-52ba349006a2.pdf"},
   "my2023": {"district": "密云", "year": 2023, "kind": "毕业检测", "url": "https://cdn.xschu.com/zixunzhan/202401/4c8acc33-4225-4426-9548-dd12b6e4a7b7.pdf"},
@@ -23,14 +22,15 @@ const papers = {
   "2020海淀": {"district": "海淀", "year": 2020, "kind": "毕业卷", "url": "https://cdn.xschu.com/zixunzhan/202401/e4c04f80-9811-4b43-9471-e3d2a7bf7203.pdf"},
   "2020房山": {"district": "房山", "year": 2020, "kind": "毕业检测", "url": "https://cdn.xschu.com/zixunzhan/202401/8277307e-4855-4ef2-a4db-0bc64d5a3001.pdf"},
   "2020大兴": {"district": "大兴", "year": 2020, "kind": "毕业卷", "url": "https://cdn.xschu.com/zixunzhan/202401/57ec8e03-592c-4f75-80dc-38dd017a5b49.pdf"},
-  "2020怀柔": {"district": "怀柔", "year": 2020, "kind": "期末卷", "url": "https://cdn.xschu.com/zixunzhan/202401/53daeff1-cb1d-4aaf-8626-6de9735efe86.pdf"},
-  "2021大兴": {"district": "大兴", "year": 2021, "kind": "毕业卷", "url": "https://cdn.xschu.com/zixunzhan/202401/5457701b-186e-46f1-9d17-95d612c3aa2a.pdf"},
+  "2020怀柔": {"district": "怀柔", "year": 2020, "kind": "期末评价", "url": "https://cdn.xschu.com/zixunzhan/202401/53daeff1-cb1d-4aaf-8626-6de9735efe86.pdf"},
+  "2021大兴": {"district": "大兴", "year": 2021, "kind": "期末卷", "url": "https://cdn.xschu.com/zixunzhan/202401/5457701b-186e-46f1-9d17-95d612c3aa2a.pdf"},
   "2022东城": {"district": "东城", "year": 2022, "kind": "毕业卷", "url": "https://cdn.xschu.com/zixunzhan/202401/a1ac8b6d-ac38-49c6-887d-33b41ccf7150.pdf"},
   "2022丰台": {"district": "丰台", "year": 2022, "kind": "毕业卷", "url": "https://cdn.xschu.com/zixunzhan/202401/961fd2ca-6440-4ff0-b213-9e53ba9fe27a.pdf"},
   "2017东城": {"district": "东城", "year": 2017, "kind": "毕业卷", "url": "https://cdn.xschu.com/zixunzhan/202401/20c22905-2b64-4816-a52a-3a61c8c3552b.pdf"},
   "2017朝阳": {"district": "朝阳", "year": 2017, "kind": "毕业卷", "url": "https://www.xschu.com/xiaoshengchu/14/20637.html"},
   "2017平谷": {"district": "平谷", "year": 2017, "kind": "期末检测", "url": "https://cdn.xschu.com/zixunzhan/202401/2585b6a9-3de5-4e55-98f3-a5083d05284e.pdf"},
-  "2017门头沟": {"district": "门头沟", "year": 2017, "kind": "毕业卷", "url": "https://www.taozhi.cn/d/188982.htm"}
+  "2017门头沟": {"district": "门头沟", "year": 2017, "kind": "毕业卷（整理版）", "url": "https://www.taozhi.cn/d/188982.htm"},
+  "sy2025": {"district": "顺义", "year": 2025, "kind": "期末卷", "url": "https://cdn.xschu.com/zixunzhan/17514225096162025%E9%A1%BA%E4%B9%896%E4%B8%8B%E6%9C%9F%E6%9C%AB%E6%95%B0%E5%AD%A6_%E7%AD%94%E6%A1%88.pdf"}
 };
 
 const groups = [
@@ -58,7 +58,7 @@ const groups = [
     {"name": "化简比和解比例", "keys": "比值 前项 后项 内项 外项 解方程", "lines": ["化简比，把两项同时乘或除以同一个非零数，化成最简整数比。", "解比例，用两个内项的积等于两个外项的积。"], "paper": "cp2025", "number": "21", "page": 4},
     {"name": "正比例和反比例", "keys": "比值 乘积 成比例 选择题", "lines": ["两种相关的量一起变化，先检查它们的商或积。", "比值一定，成正比例。", "乘积一定且不为 0，成反比例。"], "paper": "cp2026", "number": "6", "page": 2},
     {"name": "比例尺", "keys": "地图 图上距离 实际距离 缩尺 填空题", "lines": ["先把两段距离的单位换成一样。", "比例尺 ＝ 图上距离 ÷ 实际距离", "实际距离 ＝ 图上距离 ÷ 比例尺", "图上距离 ＝ 实际距离 × 比例尺"], "paper": "cp2026", "number": "13", "page": 2},
-    {"name": "路程、速度和时间", "keys": "行程 千米 每小时 分钟 骑车 大题", "lines": ["路程 ＝ 速度 × 时间", "时间 ＝ 路程 ÷ 速度", "速度 ＝ 路程 ÷ 时间", "速度用千米每小时，时间就要用小时。"], "paper": "tz2024", "number": "27②", "page": 3},
+    {"name": "路程、速度和时间", "keys": "行程 千米 每小时 分钟 骑车 大题", "lines": ["路程 ＝ 速度 × 时间", "时间 ＝ 路程 ÷ 速度", "速度 ＝ 路程 ÷ 时间", "速度用千米每小时，时间就要用小时。"], "paper": "fs2026", "number": "24", "page": 4},
     {"name": "相遇和追及", "keys": "行程 折返 同向 相向 追上 速度和 速度差 大题", "lines": ["同时相向出发，两人越来越近。", "相遇时间 ＝ 相隔路程 ÷ 速度和", "同向追赶，后面的人更快。", "追上时间 ＝ 相隔路程 ÷ 速度差", "有折返，先画出两人一共走了多远。"], "paper": "cp2025", "number": "27②", "page": 5},
     {"name": "合作做工程", "keys": "效率 工作量 合做 独做 进度 工程问题 大题", "lines": ["把整个工程看作 1。", "每人的效率 ＝ 1 ÷ 独做所需时间", "合作时间 ＝ 剩下的工作量 ÷ 两人效率之和"], "paper": "cp2026", "number": "26", "page": 4},
     {"name": "分段收费", "keys": "阶梯 水费 电费 分档 单价 计价 大题", "lines": ["按分界点把总用量分开。", "每段的费用 ＝ 这段用量 × 这段单价", "把各段费用相加。只有超出的部分按下一档收费。"], "paper": "cp2025", "number": "25②", "page": 5},
@@ -77,7 +77,7 @@ const groups = [
     {"name": "圆柱和圆锥的体积", "keys": "等底等高 圆柱体 圆锥体 容积 半径 选择题", "lines": ["底面积 ＝ π × 半径 × 半径", "圆柱体积 ＝ 底面积 × 高", "圆锥体积 ＝ 底面积 × 高 ÷ 3"], "paper": "my2023", "number": "7", "page": 1},
     {"name": "圆柱的侧面积和表面积", "keys": "展开 贴纸 包装 无盖 罐头 填空题", "lines": ["沿高剪开，展开后，一边是底面周长，另一边是高。", "侧面积 ＝ 底面周长 × 高", "上下都有盖的圆柱，再加两个底面积。"], "paper": "dc2025", "number": "一、5", "page": 1},
     {"name": "长方体和正方体", "keys": "棱长 表面积 体积 拼接 无盖 铁丝 框架 大题", "lines": ["棱长总和 ＝（长 ＋ 宽 ＋ 高）× 4", "体积 ＝ 长 × 宽 × 高", "算表面积，先数要算几个面，再把面积相加。无盖的盒子算五个面。"], "paper": "fs2026", "number": "23", "page": 4},
-    {"name": "容积和水深", "keys": "水量 容量 倒水 水桶 毫升 升 内径 填空题", "lines": ["直筒容器要量里面的尺寸。", "水的体积 ＝ 内底面积 × 水深", "水深 ＝ 水的体积 ÷ 内底面积", "1 升 ＝ 1000 毫升 ＝ 1000 立方厘米"], "paper": "tz2024", "number": "8", "page": 1},
+    {"name": "容积和水深", "keys": "水量 容量 倒水 水桶 毫升 升 内径 选择题", "lines": ["直筒容器要量里面的尺寸。", "水的体积 ＝ 内底面积 × 水深", "水深 ＝ 水的体积 ÷ 内底面积", "1 升 ＝ 1000 毫升 ＝ 1000 立方厘米"], "paper": "dc2025", "number": "二、4", "page": 1},
     {"name": "排水求体积", "keys": "浸没 水位 上升 下降 溢出 玻璃珠 大题", "lines": ["物体完全浸没在直筒容器里。", "没溢水，体积 ＝ 底面积 × 水位升高量", "溢水了，体积 ＝ 原来空着的容积 ＋ 溢出的水量", "求一颗珠子的体积，还要除以相同珠子的颗数。"], "paper": "cp2026", "number": "27", "page": 4},
     {"name": "展开图和相对面", "keys": "正方体 折叠 对面 相邻面 填空题", "lines": ["先选一个面作底，沿折痕把旁边的面立起来。", "折好后，和底面平行、正对着的面就是它的相对面。"], "paper": "cp2025", "number": "13", "page": 3},
     {"name": "从不同方向看物体", "keys": "观察物体 俯视图 积木 正面 侧面 选择题", "lines": ["先确定从哪一面看。", "从上面看，同一竖排有几块都只画一格。", "从正面看，沿视线重叠的几摞，只画最高的那一摞。"], "paper": "fs2025", "number": "6", "page": 2}
