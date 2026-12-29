@@ -98,9 +98,34 @@ assert not expected
 print('大题题组',len(routes),'多分项',sum(len(r['steps'])>1 for r in routes),'分项',sum(len(r['steps']) for r in routes))
 
 
+# Every variant has a default model. A source row can specify a more precise route.
+model_data=read(data/'models.json')
+variants={}; model_ids=set()
+for m in model_data['models']:
+    mid=m['id']
+    assert mid not in model_ids and re.fullmatch(r'[A-Za-z]+',mid),mid
+    model_ids.add(mid)
+    assert all(m[k] for k in ('name','group','cue','formula','check','members'))
+    assert 2<=len(m['steps'])<=3 and len(m['quiz'])==2 and all(m['steps']+m['quiz'])
+    for cid,tip in m['members'].items():
+        assert cid not in variants and tip,cid
+        variants[cid]=mid
+all_rows={p['id']+'/'+no:cid for p in papers for no,_,cid,form in p['items'] if form=='大题'}
+assert len(all_rows)==sum(len(r['steps']) for r in routes)
+assert set(variants)==set(all_rows.values()), set(variants)^set(all_rows.values())
+overrides=model_data['paths']
+for k,v in overrides.items():
+    assert k in all_rows and v['tip'] and v['path'] and all(c in variants for c in v['path']),k
+assert set(model_data['caseModels'])=={c['strategy']['id'] for c in cases}
+for caseid,path in model_data['caseModels'].items():
+    assert path and all(c in variants for c in path),caseid
+multi=sum(len({variants[c] for c in v['path']})>1 for v in overrides.values())
+print('解题模型',len(model_ids),'考法',len(variants),'分项',len(all_rows),'单独提示',len(overrides),'显式跨模型',multi)
+
+
 used=set(x[2] for p in papers for x in p['items'])
 print('题型',len(ids),'有样本',len(used),'解法',sum(len(c['methods']) for c in cards),'知识点',len({c['key'] for c in cards}),'卷',len(papers),'整卷',sum(p['complete'] for p in papers),'分项',sum(len(p['items']) for p in papers),'区域',len({p['district'] for p in papers}))
 print('领域',Counter(c['g'] for c in cards))
-s=json.dumps(dict(cards=cards,papers=papers,cases=cases,choices=choices,routes=routes),ensure_ascii=False,separators=(',',':'))
+s=json.dumps(dict(cards=cards,papers=papers,cases=cases,choices=choices,routes=routes,**model_data),ensure_ascii=False,separators=(',',':'))
 assert '</script' not in s.lower()
 (root/'data.js').write_text('window.BJ='+s+';\n',encoding='utf-8')

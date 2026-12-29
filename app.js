@@ -173,7 +173,7 @@ function comboPicture(r){
 function planStat(){
  const complete=plans.filter(q=>q.p.complete&&q.items.length>1);
  const raw=new Set(complete.map(q=>q.items.map(t=>t.row[2]).join('/'))).size;
- return `<div class="read"><h3>为什么只记动作</h3><p>26 份整卷中有 ${complete.length} 组含多个分项。按旧考法编号逐一串联，可得到 ${raw} 种不同顺序。这里把每项归到一个主要动作，再看哪些结果可以接着用。</p>
+ return `<div class="read"><h3>为什么先看动作</h3><p>26 份整卷中有 ${complete.length} 组含多个分项。按旧考法编号逐一串联，可得到 ${raw} 种不同顺序。这里把每项归到一个主要动作，再看哪些结果可以接着用。</p>
  <h3>小问怎么分组</h3><p>同卷同题号放在一起。2026 西城卷二按同一任务合并。2025 丰台第 34、35 题共用材料，仍各保留题号。一问也可能拆成两个分项，例如补扇形图和补条形图。</p>
  <p>所有资料中有 ${plans.length} 组大题，${plans.filter(q=>q.items.length>1).length} 组有多个分项。动作和先后顺序是备课建议。箭头表示一种可行解法会用到的结果。其他解法可能绕开这一步。</p>
  <h3>统计图的三个数字</h3><p>26 份整卷中，10 份含“双图反求总数”或“双图交叉补缺”任一考法。逐题看，有 7 份先反求总量，再补图或补数。补图包括只补条形图的情形。再比较多百分之几、最后给建议的完整四步只见于昌平 2025 第 28 题。</p><p>统计按卷去重。节选、校卷和原创例题不计入这三个数字。</p></div>`
@@ -194,18 +194,20 @@ function stepDisplay(q){
  ${demo?`<p class="knownData"><b>题给条件</b>　${demo.what}</p>`:''}
  <div class="stepRows">${join(q.items,(a,j)=>`<div class="oneStep">
  <div class="stepNum">${symbols[j]}</div>
- <div><div class="stepWhat">${actionBadge(a.k)}<a href="#card/${a.row[2]}/${encodeURIComponent('大题')}">${esc(a.label)} ${I('right',13)}</a><small class="${a.need.length?'carry':''}">${uses(a.need)}</small></div>
- <p>${esc(demo?demo.lines[j]:a.row[1])}</p></div></div>`)}</div>
+ <div><div class="stepWhat">${actionBadge(a.k)}<a href="#card/${a.row[2]}/${encodeURIComponent('大题')}/${q.p.id}/${encodeURIComponent(a.n)}">${esc(a.label)} ${I('right',13)}</a><small class="${a.need.length?'carry':''}">${uses(a.need)}</small></div>
+ <p>${esc(demo?demo.lines[j]:a.row[1])}</p>${stepModels(q,a)}</div></div>`)}</div>
  <div class="takeaway"><b>${demo?'得分提醒':q.items.length>1?'做题顺序':'下笔前'}</b><span>${esc(demo?.tip||q.note||acts[q.items[0].k][2])}</span></div>
  <div class="jumpLinks"><a href="#papers/${q.p.id}/${encodeURIComponent(q.items[0].n)}">定位原卷题号 ${I('right',13)}</a>${ext(q.p.url,'查看来源')}${demo?.links.map(id=>planLink(id,'对照 '+byPlan.get(id).title)).join('')||''}</div>
  ${chart?chartFamilies():near.length?`<div class="jumpLinks"><strong>动作顺序相同</strong>${join(near.slice(0,4),v=>planLink(v.uid))}</div>`:''}`
 }
 
 function planHeader(tab){
- return `<section class="intro plansIntro"><div><h1>北京小学数学<span>大题拆解</span></h1><p>先看每一问要做什么，再看它能用上哪一问的结果。</p></div>
- <div class="actions"><a class="smallBtn" href="#mind/steps">${I('map',16)} 看简图</a>${ctrl('planInfo','','统计口径','smallBtn')}<a class="primary" href="#study/0">按知识点查题 ${I('right',14)}</a></div></section>
- <div id="examNav">${sectionNames.map((f,i)=>`<button data-do="openForm" data-v="${i}" class="${i===0?'chosen':''}">${sheetTitle(f)}${i===0?'<span>重点</span>':''}</button>`).join('')}</div>
- <div class="studyModes"><a href="#map" class="${tab==='home'?'on':''}">解题方法</a><a href="#steps/list" class="${tab==='list'?'on':''}">按原卷拆题</a><a href="#study/0">考法详表</a></div>`
+ const isModel=tab==='models';
+ const opening=isModel?`<section class="intro plansIntro"><div><h1>北京小学数学<span>解题模型</span></h1><p>把 ${modelFor.size} 种大题考法归成 ${modelList.length} 个模型。先认条件，再写第一步。</p></div>
+ <div class="actions"><a class="smallBtn" href="#mind/models">${I('map',16)} 模型简图</a>${ctrl('modelInfo','','归并说明','smallBtn')}<a class="primary" href="#test">混合自测 ${I('right',14)}</a></div></section>`:`<section class="intro plansIntro"><div><h1>北京小学数学<span>大题拆解</span></h1><p>先看每一问要做什么，再看它能用上哪一问的结果。</p></div>
+ <div class="actions"><a class="smallBtn" href="#mind/steps">${I('map',16)} 看简图</a>${ctrl('planInfo','','统计口径','smallBtn')}<a class="primary" href="#study/0">按知识点查题 ${I('right',14)}</a></div></section>`;
+ return opening+`<div id="examNav">${sectionNames.map((f,i)=>`<button data-do="openForm" data-v="${i}" class="${i===0?'chosen':''}">${sheetTitle(f)}${i===0?'<span>重点</span>':''}</button>`).join('')}</div>
+ <div class="studyModes"><a href="#map" class="${isModel?'on':''}">解题模型</a><a href="#steps" class="${tab==='home'?'on':''}">六个动作</a><a href="#steps/list" class="${tab==='list'?'on':''}">按原卷拆题</a><a href="#study/0">考法详表</a></div>`
 }
 function planHome(which='mix',act=''){
  if(!['split','chain','mix'].includes(which))which='mix';
@@ -243,7 +245,7 @@ function routeResults(){
 }
 function planDetail(q){
  const siblings=plans.filter(v=>v.p===q.p&&v!==q);
- $('#main').innerHTML=`<div class="standalone"><div class="pathLinks"><a href="#map">${I('back',15)} 解题方法</a><a href="#steps/list/keep">按原卷拆题</a>${ctrl('printPlan','','打印本题','smallBtn')}</div>
+ $('#main').innerHTML=`<div class="standalone"><div class="pathLinks"><a href="#steps">${I('back',15)} 六个动作</a><a href="#steps/list/keep">按原卷拆题</a>${ctrl('printPlan','','打印本题','smallBtn')}</div>
  <article class="panel planPanel">${stepDisplay(q)}
  <p class="planFoot">序号按索引分项标注，可能细于卷面小问。依赖表示建议复用的结果。点动作旁的文字可看同类解法。</p></article>
  ${siblings.length?`<div class="panel planPanel also"><h3>同卷其他大题</h3>${join(siblings,v=>planLink(v.uid,v.no+'　'+v.items[0].label))}</div>`:''}</div>`;
@@ -260,9 +262,143 @@ function goPlan(parts){
 }
 function exerciseStrategy(c){
  const d=c.strategy;
- return `<div class="caseSummary"><strong>${d.rule}</strong>${join(d.steps,([k,label,need],j)=>`<div>${symbols[j]} ${actionBadge(k)} <span>${label}</span><small>${uses(need)}</small></div>`)}<a href="#map">查看六个动作和三种顺序 ${I('right',12)}</a></div>`
+ return `<div class="caseSummary"><strong>${d.rule}</strong>${join(d.steps,([k,label,need],j)=>`<div>${symbols[j]} ${actionBadge(k)} <span>${label}</span><small>${uses(need)}</small></div>`)}<a href="#steps">查看六个动作和三种顺序 ${I('right',12)}</a></div>`
 }
 
+
+// Model defaults live on variants. A specific question may need a different final
+// operation, or a short sequence of operations. Only the final one counts in ranks.
+const modelList=window.BJ.models.map((m,j)=>({...m,no:String(j+1).padStart(2,'0'),ids:Object.keys(m.members)}));
+const modelGroups=uniq(modelList.map(m=>m.group));
+const modelIndex=new Map(modelList.map(m=>[m.id,m]));
+const modelFor=new Map(modelList.flatMap(m=>m.ids.map(cid=>[cid,m])));
+const rowModels=new Map(plans.flatMap(q=>q.items.map(a=>{
+ const key=q.p.id+'/'+a.n, special=window.BJ.paths[key], cid=a.row[2], path=special?.path||[cid];
+ const chain=path.map(id=>modelFor.get(id));
+ return [key,{q,a,chain,main:chain[chain.length-1],tip:special?.tip||modelFor.get(cid).members[cid]}];
+})));
+const modelRows=[...rowModels.values()];
+for(const m of modelList){
+ m.refs=modelRows.filter(r=>r.main===m);
+ m.cases=cases.filter(c=>window.BJ.caseModels[c.id].some(id=>modelFor.get(id)===m));
+ m.kw=normalize([m.name,m.group,m.cue,m.formula,m.check,...m.steps,...Object.values(m.members),...m.ids.map(id=>indexed.get(id).name),...m.cases.map(c=>c.name),...m.refs.map(r=>r.a.row[1]),...(m.examples||[]).flat()].join(' '));
+}
+const modelHref=m=>'#models/'+m.id;
+const modelAnchor=m=>`<a href="${modelHref(m)}">${m.no}　${esc(m.name)}</a>`;
+const modelLinks=chain=>`<div class="chainLinks">${chain.map(modelAnchor).join('<span>→</span>')}</div>`;
+function stepModels(q,a){
+ const r=rowModels.get(q.p.id+'/'+a.n);
+ return `<div class="stepModels">${modelLinks(r.chain)}<div>${esc(r.tip)}</div></div>`;
+}
+function modelEntry(ids){
+ const chain=uniq(ids.map(k=>modelFor.get(k)).filter(Boolean));
+ return chain.length?`<div class="modelEntry"><b>解题模型</b>${modelLinks(chain)}</div>`:'';
+}
+let modelScope='strict',modelQuery='',demoSaved=false;
+function frequency(m){
+ const rows=m.refs.filter(r=>(modelScope==='strict'?strict:regular).includes(r.q.p));
+ return {m,n:uniq(rows.map(r=>r.q.p.id)).length,items:rows.length};
+}
+function frequencyLeaders(){
+ const base=modelScope==='strict'?strict:regular;
+ const sorted=modelList.map(frequency).sort((a,b)=>b.n-a.n||b.items-a.items||Number(a.m.no)-Number(b.m.no));
+ const pick=sorted.slice(0,6),hits=sum(pick,x=>x.items),all=sum(sorted,x=>x.items);
+ return `<div class="leaderTop"><h2>先看这 6 张卡</h2><select id="modelScope" aria-label="选择试卷范围">${option('strict',strict.length+' 份毕业期末主卷',modelScope)}${option('regular',regular.length+' 份全部整卷',modelScope)}</select></div>
+ <div class="leaders">${join(pick,({m,n})=>`<a href="${modelHref(m)}"><span>${m.no}</span><b>${esc(m.name)}</b><small>${n} / ${base.length} 卷</small></a>`)}</div>
+ <p>按出现卷数排序。${all} 个大题分项中，${hits} 个主要用到这 6 种解法。${ctrl('modelInfo','','怎么算的？','textOnly')}</p>`;
+}
+function exampleSwitch(){
+ return `<div class="demoKicker">容易混的两道题</div><h2>同样打八折，为什么除数不同？</h2>
+ <div class="pairToggle">${join(['实付 72 元','省下 72 元'],(t,j)=>`<button data-do="switchDemo" data-v="${j}" aria-pressed="${Number(demoSaved)===j}">${t}</button>`)}</div>
+ <div class="fractionTape ${demoSaved?'isSave':''}" aria-hidden="true"><div>付 80%</div><div>省 20%</div></div>
+ <div aria-live="polite"><p>${demoSaved?'72 元对应省下的 20%。':'72 元对应付出的 80%。'}</p>
+ <strong>原价 ＝ 72 ÷ ${demoSaved?'20% ＝ 360':'80% ＝ 90'} 元</strong></div>
+ <a href="#models/share">看 5 种题怎样用同一个除法 ${I('right',15)}</a>`;
+}
+function showIndex(){
+ const target=$('#modelIndex'),kw=normalize(modelQuery);
+ const found=modelList.filter(m=>modelGroups.includes(modelQuery)?m.group===modelQuery:!kw||m.kw.includes(kw));
+ $('#indexCount').textContent=kw?'找到 '+found.length+' 个':'共 '+modelList.length+' 个';
+ target.innerHTML=join(modelGroups,(g,i)=>{
+   const a=found.filter(m=>m.group===g);
+   return a.length?`<section class="panel modelGroup" style="--accent:${palette[i%5]}"><h3>${I('g'+[0,1,4,2,2,3][i],19)} ${g}<small>${a.length}</small></h3>
+   ${join(a,m=>`<a class="modelLine" href="${modelHref(m)}"><small>${m.no}</small><b>${esc(m.name)}</b>${I('right',14)}</a>`)}</section>`:'';
+ })||(`<p class="noModel">没有找到。试试“折扣”“体积”或“人均”。 ${ctrl('resetModels','','清空搜索','textOnly')}</p>`);
+}
+function modelHome(filter){
+ clearMap();
+ if(location.hash==='#map'||!location.hash)modelQuery='';
+ if(filter!==undefined&&modelGroups[Number(filter)])modelQuery=modelGroups[Number(filter)];
+ else if(modelGroups.includes(modelQuery))modelQuery='';
+ $('#main').innerHTML=planHeader('models')+`<div class="modelsPage">
+ <div class="modelStart"><section id="demoPair" class="panel">${exampleSwitch()}</section><section id="leaderBox" class="panel">${frequencyLeaders()}</section></div>
+ <div class="allHeading"><div><h2>全部模型</h2><span id="indexCount" aria-live="polite"></span></div>
+ <label>${I('search',17)}<input type="search" id="modelSearch" value="${esc(modelQuery)}" aria-label="查解题模型" placeholder="搜题意，如折扣、人均、排水"></label></div>
+ <div id="modelIndex"></div>
+ <p class="modelEnd">老师备课可查 <a href="#study/0">${modelFor.size} 种大题考法</a> 和 <a href="#steps/list">${plans.length} 组原卷拆解</a>。原题只作索引，模型卡中的自测题为原创。${ctrl('modelInfo','','归并说明','textOnly')}</p></div>`;
+ showIndex();
+ $('#modelSearch').oninput=e=>{modelQuery=e.target.value;showIndex()};
+ $('#leaderBox').onchange=e=>{
+  modelScope=e.target.value;
+  $('#leaderBox').innerHTML=frequencyLeaders();
+  $('#modelScope').focus({preventScroll:true});
+ };
+
+}
+function modelInfo(){
+ const extra=Object.values(window.BJ.paths);
+ return `<div class="read"><h3>一张卡能解几种题？</h3><p>先看数量关系和解题步骤。换故事、换图表，能用同一套步骤就合并。分母、单位或先后顺序容易混的地方，放在卡片的防错栏。共 ${modelFor.size} 种大题考法，归入 ${modelList.length} 个模型。其他卷面题型仍可按原目录查看。</p>
+ <h3>怎么处理综合题？</h3><p>${plans.length} 组大题共 ${modelRows.length} 个分项。每种考法有一张默认卡。另给 ${extra.length} 个分项写了专门提示，其中 ${modelRows.filter(r=>r.chain.length>1).length} 项标了多个模型。按题库中的题意摘要归纳，可点原卷题号核对。同一题可能还有别的解法。</p>
+ <h3>先看哪几张？</h3><p>每项只计解题顺序里的最后一张卡。同卷出现多次只算一卷。先按出现卷数，再按分项数，最后按卡号排序。默认取 ${strict.length} 份毕业期末主卷，也可看 ${regular.length} 份整卷。节选和拓展材料只列在出处中。</p>
+ <h3>怎样检验能否节省时间？</h3><p>找起点接近的学生，随机分组。一组用地图，一组用原来的方法。两组都计入讲课、背诵、练习、订正时间。前者只用后者十分之一的时间。隔相同天数，限时做同一套双方都没见过的卷，统一评分，再换卷复测。</p><p>目前未测学生用时和得分。卷数和分项数只能帮助安排复习顺序，不能换算成分数、提速倍数或实际失误率。</p></div>`;
+}
+const field=(n,t,body)=>`<div class="modelField"><div><small>${n}</small>${t}</div><div>${body}</div></div>`;
+const alsoExamples=m=>m.examples?`<section class="panel modelExamples"><h2>五种问法，同一个除法</h2><p>先找部分量，再找和它配对的分率。</p>${join(m.examples,([q,p,s])=>`<div><b>${q}</b><span>${p}</span><strong>${s}</strong></div>`)}</section>`:'';
+function oneQuiz(m,mixed=false){
+ return `<section class="panel modelQuiz"><div class="quizTop">${mixed?'混合自测':'换个情境试试'}<small>原创题</small></div>
+ <h2>${math(m.quiz[0])}</h2>
+ <details><summary>查看答案和思路</summary><p>${math(m.quiz[1])}</p>${mixed?modelAnchor(m):''}</details>
+ ${mixed?`<div class="quizActions">${ctrl('newQuiz','','换一题 '+I('right',16),'primary')}<a href="#map">回到模型目录</a></div>`:'<a href="#test">试试不提示模型的混合自测 '+I('right',14)+'</a>'}</section>`;
+}
+let quizQueue=[];
+function newQuiz(){
+ if(!quizQueue.length){
+  quizQueue=[...modelList];
+  for(let i=quizQueue.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));[quizQueue[i],quizQueue[j]]=[quizQueue[j],quizQueue[i]];
+  }
+ }
+ $('#quizBox').innerHTML=oneQuiz(quizQueue.pop(),true);
+}
+function mixedTest(){
+ clearMap();
+ document.title='混合自测 · 开卷数学';
+ $('#main').innerHTML=`<div class="modelsPage mixedTest"><a href="#map">${I('back',15)} 解题模型</a><h1>看完题，先写第一步</h1><p>说出你要用的关系，算完再核对。每个模型一道题，随机出题，不保存答题记录。</p><div id="quizBox"></div></div>`;
+ newQuiz();
+}
+function modelDetail(m){
+ clearMap();
+ const prev=modelList[Number(m.no)-2],next=modelList[Number(m.no)];
+ const hit=frequency(m),n=modelScope==='strict'?strict.length:regular.length;
+ const related=modelRows.filter(r=>r.main!==m&&r.chain.includes(m));
+ const sourceLine=r=>`<a href="${uidOf(r.q)}"><strong>${esc(nameOf(r.q.p))} · ${esc(r.a.n)}${r.q.p.complete?'':' · 补充'}</strong><span>${esc(r.a.row[1])}</span>${I('right',14)}</a>`;
+ document.title=m.name+' · 解题模型';
+ $('#main').innerHTML=`<div class="modelsPage modelSheet">
+ <div class="sheetTools"><a href="#map">${I('back',15)} 全部模型</a><div><a href="#mind/models">${I('map',15)} 简图</a>${ctrl('printPlan','','打印卡片','smallBtn')}</div></div>
+ <div class="modelGrid"><div>
+ <article class="panel modelCard"><div class="modelTitle"><span>${m.no}</span><div><p>${m.group}　·　${m.ids.length} 种考法</p><h1>${esc(m.name)}</h1></div></div>
+ ${field('1','怎么识别',esc(m.cue))}
+ ${field('2',m.id.startsWith('word')?'用什么方法':'用什么公式',esc(m.formula).replaceAll('。','。<wbr>'))}
+ ${field('3','怎么操作',`<ol>${join(m.steps,t=>`<li>${esc(t)}</li>`)}</ol>`)}
+ ${field('4','怎么防错',esc(m.check))}</article>
+ ${alsoExamples(m)}
+ <div class="flipCard">${prev?`<a href="${modelHref(prev)}">${I('back',14)} 上一个</a>`:'<span></span>'}<a href="#map">${m.no} / ${modelList.length}</a>${next?`<a href="${modelHref(next)}">下一个 ${I('right',14)}</a>`:'<span></span>'}</div>
+ </div><aside>${oneQuiz(m)}
+ ${m.cases.length?`<section class="panel modelRel"><h3>放进综合题</h3>${join(m.cases,c=>`<a href="#case/${c.id}">${esc(c.name)} ${I('right',14)}</a>`)}</section>`:''}
+ <details class="panel modelFold"><summary>同一个方法的 ${m.ids.length} 种考法</summary>${join(m.ids,id=>`<div><a href="#card/${id}/${encodeURIComponent('大题')}">${esc(indexed.get(id).name)} ${I('right',12)}</a><p>${esc(m.members[id])}</p></div>`)}</details>
+ <details class="panel modelFold sourcesFold"><summary>原卷出处 · ${hit.n} / ${n} 卷</summary><p>按主要解法计卷。以下列出所有资料中的 ${m.refs.length} 个分项。</p>${join(m.refs,sourceLine)}
+ ${related.length?`<p>另有 ${related.length} 个分项在中间步骤用到它</p>${join(related,sourceLine)}`:''}</details></aside></div></div>`;
+}
 
 function score(){
  const pool=sample();
@@ -294,7 +430,7 @@ function tree(){
  const branches=big?kinds:G;
  const selected=big?sub:G[g];
  $('#tree').innerHTML=`<div class="treeTitle"><h2>${big?'大题分类':'按知识找题'}</h2>${ctrl('guide','',I('help',16),'tool','数据说明')}</div>
- ${big?'<a class="toBasics" href="#map">← 回到大题拆解</a>':''}<div class="branches">${ctrl('root','',I('map')+(big?'全部大题':'全部知识')+'<small>'+rows.length+'</small>',!selected?'root current':'root')}
+ ${big?'<a class="toBasics" href="#map">← 回到解题模型</a>':''}<div class="branches">${ctrl('root','',I('map')+(big?'全部大题':'全部知识')+'<small>'+rows.length+'</small>',!selected?'root current':'root')}
  ${branches.map((name,i)=>{
  let on=selected===name,part=rows.filter(c=>big?c.major===name:c.g===i);
  if(!big&&!part.length)return '';
@@ -331,7 +467,7 @@ function draw(keep=false){
 function rel(c){return `<a href="#card/${c.id}/${encodeURIComponent(c.forms.includes(form)?form:'全部')}" class="rel">${esc(c.name)}${I('right',14)}</a>`}
 function detailHead(path){
  return `<div class="detailTop"><div class="bread">${ctrl('back','',I('back',20),'mback','返回列表')}${path}</div><div class="tools">${ctrl('print','',I('print',19),'tool','打印本页')}</div></div>
- <div class="detailBody">${from?ctrl('sourceBack','',I('back',15)+' 返回'+(from.startsWith('#mind')?'思维导图':from.startsWith('#papers')?'试卷索引':'大题拆解'),'linkBack'):''}`;
+ <div class="detailBody">${from?ctrl('sourceBack','',I('back',15)+' 返回'+(from.startsWith('#mind')?'思维导图':from.startsWith('#papers')?'试卷索引':from.startsWith('#models')?'解题模型':'大题拆解'),'linkBack'):''}`;
 }
 const toggle=()=>ctrl('hide','',I('eye',16)+(hide?' 查看解法':' 先自己做'));
 const reveal=()=>ctrl('hide','','查看解法与验算','primary reveal');
@@ -343,7 +479,7 @@ function caseView(c){
  const rows=P.map(p=>({p,rows:p.items.filter(r=>c.keys.includes(r[2])&&r[3]==='大题')})).filter(x=>x.rows.length);
  return `${detailHead(ctrl('form','大题','大题')+I('right',14)+ctrl('group',kinds.indexOf(c.kind),c.kind))}<div class="heading"><h2>${esc(c.strategy.title)}</h2><span class="badge f1">综合题</span></div>
  <div class="keyline">${ctrl('refs','','相关大题出处 · '+rows.length+' 份资料 '+I('down',14))}</div>
- ${exerciseStrategy(c)}
+ ${exerciseStrategy(c)}${modelEntry(window.BJ.caseModels[c.id])}
  <section class="example"><div class="row"><b>原创例题 · ${c.steps.length} 问</b>${toggle()}</div>
  <h3 class="storyName">${esc(c.name)}</h3><div class="problem">${math(c.problem).replace(/([①②③④])/g,'<br>$1')}</div>${c.table?tableOf(c.table):''}</section>
  <div class="solves ${hide?'hidden':''}"><div class="row subhead"><h3>逐问解答</h3><small>${c.kind}</small></div>
@@ -361,13 +497,21 @@ function detail(){
  let path=[G[c.g],c.topic,c.key],f=detailForm||form,show=c.sources.filter(x=>x.rows.some(r=>f==='全部'||f===r[3]));
  const otherForms=c.forms.filter(x=>x!==f);
  const siblings=C.filter(x=>x!==c&&x.key===c.key),related=cases.filter(x=>x.keys.includes(c.id));
- const exact=show.map(({p,rows})=>({p,rows:rows.filter(r=>f==='全部'||f===r[3])})),hit=exact[0]?.rows[0];
+ let specific=null;
+ if(f==='大题'){
+  const [,cid,,pid,no]=location.hash.slice(1).split('/');
+  if(cid===c.id&&pid&&no){
+   try{const r=rowModels.get(pid+'/'+decodeURIComponent(no));if(r?.a.row[2]===cid)specific=r}catch{}
+  }
+ }
+ const exact=show.map(({p,rows})=>({p,rows:rows.filter(r=>f==='全部'||f===r[3])})),hit=specific?.a.row||exact[0]?.rows[0];
  const choice=f==='选择'?exams[c.id]:null,v=f==='判断'?verdicts[c.id]:null;
  box.innerHTML=`${detailHead(path.map((x,i)=>ctrl('trail',i,esc(x))).join(I('right',12)))}
  <div class="heading"><h2>${esc(c.name)}</h2>${rank(c)}</div>
+ ${specific?`<div class="stepModels"><b>${esc(nameOf(specific.q.p))} · ${esc(specific.a.n)}</b>${modelLinks(specific.chain)}<div>${esc(specific.tip)}</div></div>`:f==='大题'||f==='全部'?modelEntry([c.id]):''}
  <div class="keyline">${ctrl('refs','',sheetTitle(f)+' · '+c.n+' / '+sample().length+' 套整卷 · '+show.length+' 份资料 '+I('down',14))}</div>
- ${f!=='全部'?`<div class="examcue"><b>${sheetTitle(f)}怎么考</b>${hit?esc(hit[1]):''}<div>${esc(f==='大题'?ways[c.major]:formTips[f])}</div></div>`:''}
- ${f==='大题'&&hit?'<div class="caseSource">'+planLink(byStep.get(exact[0].p.id+'/'+hit[0]).uid,'看这组原卷小问怎么接')+'</div>':''}
+ ${f!=='全部'?`<div class="examcue"><b>${sheetTitle(f)}怎么考</b>${hit?esc(hit[1]):''}<div>${specific?'下方为同类考法的原创例题。实际小问的做法见上方。':esc(f==='大题'?ways[c.major]:formTips[f])}</div></div>`:''}
+ ${f==='大题'&&hit?'<div class="caseSource">'+planLink((specific?.q||byStep.get(exact[0].p.id+'/'+hit[0])).uid,'看这组原卷小问怎么接')+'</div>':''}
  <div class="rule"><b>怎么认</b><span>${math(c.cue)}</span></div>
  <details class="note"><summary>知识点　${esc(c.key)}</summary>${math(c.note)}</details>
  ${otherForms.length?'<div class="swap">还考过 '+join(otherForms,t=>ctrl('switchForm',t,sheetTitle(t)))+'</div>':''}
@@ -408,7 +552,7 @@ function showPapers(){
  <div class="paperTabs">${ctrl('filterRow','','全部 '+p.items.length,paperForm?'':'chosen')}${join(sectionNames.slice(0,-1).filter(x=>p.items.some(r=>r[3]===x)),x=>ctrl('filterRow',x,sheetTitle(x)+' '+p.items.filter(r=>r[3]===x).length,paperForm===x?'chosen':''))}</div></div>
  ${plans.some(q=>q.p===p)&&(!paperForm||paperForm==='大题')?'<div class="paperPlans"><b>整题拆解</b>'+join(plans.filter(q=>q.p===p),q=>planLink(q.uid,q.no))+'</div>':''}
  <div class="sheet"><div><b>题号</b><b>考法摘要</b><b>对应考法</b></div>
- ${join(hits(p),([no,desc,id,f])=>`<a href="#card/${id}/${encodeURIComponent(f)}" class="${selectedNo===no?'pointed':''}"><b>${esc(no)}<small>${sheetTitle(f)}</small></b><span>${esc(desc)}</span><span>${esc(indexed.get(id).name)} ${I('right',13)}</span></a>`)}</div>`:'<div class="empty">换一个地区或关键词试试。</div>';
+ ${join(hits(p),([no,desc,id,f])=>`<a href="#card/${id}/${encodeURIComponent(f)}${f==='大题'?'/'+p.id+'/'+encodeURIComponent(no):''}" class="${selectedNo===no?'pointed':''}"><b>${esc(no)}<small>${sheetTitle(f)}</small></b><span>${esc(desc)}</span><span>${esc(indexed.get(id).name)} ${I('right',13)}</span></a>`)}</div>`:'<div class="empty">换一个地区或关键词试试。</div>';
  $('#paperView').scrollTop=0;
  if(selectedNo)requestAnimationFrame(()=>$('.pointed')?.scrollIntoView({block:'center'}));
 }
@@ -424,7 +568,7 @@ function guide(){
  modal('范围、考频和易错点',`<div class="read"><h3>按课改时间划分</h3>
  <p>${ext('https://hudong.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html','2022 版义务教育数学课程标准')} 于 2022 年秋季执行。${ext('https://www.beijing.gov.cn/zhengce/gfxwj/sj/202209/t20220908_2811104.html','北京实施办法')} 自 2022–2023 学年度施行。这里从 2023 年夏季六年级毕业卷开始。新课标实施和各年级教材更换有时间差。</p>
  <p>优先看 ${strict.length} 套可核全部题型的毕业、期末主卷，再看 ${regular.length-strict.length} 套指导、练习、样卷和质量监测整卷。另有 ${P.length-regular.length-1} 份节选及一份署名清华附小的拓展卷。署名未经学校确认。卷面、重排版本和可见页数见索引。${ctrl('coverage','','查看覆盖表','smallBtn')}</p>
- <h3>大题拆解</h3><p>先分清每一问的主要动作，再找可复用的结果。按分项显示，可能比印刷小问更细。顺序是教学建议。<a href="#mind/steps">打开简图</a></p><h3>两条查找路线</h3><p>按试卷上的选择、填空、判断、口算、计算、解方程、作图操作、大题备考。优先按印刷分区归类，混合区按子问要求拆开。只在选择题里判断对错，仍归选择题。独立判断题目前仅见房山 2023 节选。</p>
+ <h3>解题模型</h3><p>${modelList.length} 个模型覆盖 ${modelFor.size} 种已收录的大题考法。${ctrl('modelInfo','','查看归并口径','smallBtn')}</p><h3>大题拆解</h3><p>先分清每一问的主要动作，再找可复用的结果。按分项显示，可能比印刷小问更细。顺序是教学建议。<a href="#mind/steps">打开简图</a></p><h3>两条查找路线</h3><p>按试卷上的选择、填空、判断、口算、计算、解方程、作图操作、大题备考。优先按印刷分区归类，混合区按子问要求拆开。只在选择题里判断对错，仍归选择题。独立判断题目前仅见房山 2023 节选。</p>
  <p>另可沿五个知识分支找考法。${C.length} 种考法中，${C.filter(x=>x.forms.length).length} 种有本期试卷记录，其他为基础补充。考法可出现在多种题型里。大题分组按小问的主要考法整理。复合题可能涉及更多知识点。</p>
  <h3>考频怎么读</h3><p>分子是以当前问法考过这个考法的整卷数。同卷重复只计一次。分母是所选整卷总数（当前 ${sample().length} 套），包括没有设置这种题型的卷子。</p>
  <p>至少 50% 标高频，至少 25% 且低于 50% 标中频，其余有整卷命中的为低频。大题分得较细，单个考法可能都不到 50%。选“考频优先”可按出现卷数排序。仅补充卷表示只在范围外的资料出现。待补样本表示暂无命中。样本分布不均，不能代表全市出题概率。</p>
@@ -438,12 +582,17 @@ let zoom=1,scene=null;
 const topicList=i=>uniq(C.filter(c=>c.g===i).map(c=>c.topic));
 function topicHref(i,t){return '#mind/'+i+'/'+topicList(i).indexOf(t)}
 const inside=(t,k)=>C.filter(c=>c.topic===t&&(!k||c.key===k));
-const names=['总图',...G,'按题型','大题拆解'];
+const names=['总图',...G,'按题型','大题拆解','解题模型'];
 function graphSpec(parts){
+ if(parts[1]==='models'){
+  return {root:'大题解题模型',subtitle:modelGroups.length+' 组 · '+modelList.length+' 个模型',index:8,branches:modelGroups.map((g,i)=>({
+    label:g,tone:i%5,url:'#models/group/'+i,children:modelList.filter(m=>m.group===g).map(m=>({label:m.no+' '+m.name,url:modelHref(m),count:m.ids.length}))
+  }))};
+ }
  if(parts[1]==='steps'){
   const sets=[['从哪下手',['读','顺','逆']],['要下什么结论',['比','找','说']]];
   return {root:'大题怎么拆',subtitle:'六个动作 · 三种顺序',index:7,branches:[
-   ...sets.map(([label,a],j)=>({label,tone:j,url:'#map',children:a.map(k=>({label:acts[k][0]+' · '+acts[k][1],url:'#steps/home/mix/'+actKeys.indexOf(k)}))})),
+   ...sets.map(([label,a],j)=>({label,tone:j,url:'#steps',children:a.map(k=>({label:acts[k][0]+' · '+acts[k][1],url:'#steps/home/mix/'+actKeys.indexOf(k)}))})),
    ...['split','chain','mix'].map((key,j)=>({label:relations[key][0],url:'#steps/home/'+key,tone:j+2,children:[{label:relations[key][1],url:uidOf(byPlan.get(relations[key][3]))},{label:'查看这类原卷题组',url:'#steps/list/'+key}]}))
   ]};
  }
@@ -575,9 +724,9 @@ function applyZoom(center=false){
 function mindPage(parts){
  let data=graphSpec(parts),small=innerWidth<760;scene={...(small?smallGraph(data):diagram(data)),small,data,hash:location.hash};zoom=1;
  $('#main').innerHTML=`<section class="intro"><div><h1>思维导图<span>${esc(data.root)}</span></h1>
- <p>${data.index===7?'每问选一个动作。再看下一问需要什么，点节点查看例题。':data.index===0?(small?'点五个分支，逐层展开专题、知识点和考法。':'从中心读到专题，点分支进入下一张图。数字为考法数。'):data.parent==='#mind/exam'?'点知识点筛选大题。点最外层考法，查看例题、解法和原卷题号。':data.index===6?'点大题类别展开分图。点其他题型进入备考列表。数字为考法数。':data.parent==='#mind'?'点专题或知识点展开具体考法。右侧数字为考法数。':'点最外层考法，查看例题和解法。'}</p></div>
+ <p>${data.index===8?'点模型看公式和操作。最右侧的数字是归入该模型的考法数。':data.index===7?'每问选一个动作。再看下一问需要什么，点节点查看例题。':data.index===0?(small?'点五个分支，逐层展开专题、知识点和考法。':'从中心读到专题，点分支进入下一张图。数字为考法数。'):data.parent==='#mind/exam'?'点知识点筛选大题。点最外层考法，查看例题、解法和原卷题号。':data.index===6?'点大题类别展开分图。点其他题型进入备考列表。数字为考法数。':data.parent==='#mind'?'点专题或知识点展开具体考法。右侧数字为考法数。':'点最外层考法，查看例题和解法。'}</p></div>
  <div class="actions">${data.parent?`<a class="smallBtn" href="${data.parent}">${I('back',15)} 上一层</a>`:''}${ctrl('diagram','','下载本图','smallBtn')}${ctrl('print','',I('print',16)+' 打印','primary')}</div></section>
- <div class="panel mindBox"><div class="mindNav"><div class="viewTabs">${join(names,(t,i)=>`<a class="${data.index===i?'chosen':''}" href="${i===0?'#mind':i===6?'#mind/exam':i===7?'#mind/steps':'#mind/'+(i-1)}">${t}</a>`)}</div>
+ <div class="panel mindBox"><div class="mindNav"><div class="viewTabs">${join(names,(t,i)=>`<a class="${data.index===i?'chosen':''}" href="${i===0?'#mind':i===6?'#mind/exam':i===7?'#mind/steps':i===8?'#mind/models':'#mind/'+(i-1)}">${t}</a>`)}</div>
  <div class="zoomTools">${ctrl('zoom','-','−','','缩小')}<span id="scale"></span>${ctrl('zoom','+','+','','放大')}${ctrl('zoom','fit','全图')}${ctrl('zoom','reset','居中')}</div></div>
  <div id="canvas">${scene.svg}</div></div>`;
  applyZoom(true);
@@ -611,13 +760,17 @@ function route(){
  if(dlg.open)dlg.close();
  const parts=location.hash.slice(1).split('/'),[page,id]=parts;let tag='';
  try{tag=decodeURIComponent(parts[2]||'')}catch{}
- const prev=mode,prevHash=$('.introPlans,.standalone,.routeBank')?(document.body.dataset.routeHash||'#map'):mode==='mind'?scene?.hash:mode==='papers'?'#papers/'+(focusPaper||''):'';
+ const prev=mode,prevHash=$('.introPlans,.standalone,.routeBank,.modelsPage')?(document.body.dataset.routeHash||'#map'):mode==='mind'?scene?.hash:mode==='papers'?'#papers/'+(focusPaper||''):'';
  const oldY=$('#list')?.scrollTop||0;
  document.body.dataset.routeHash=location.hash||'#map';
  mode=page==='papers'?'papers':page==='mind'?'mind':'map';
  document.body.classList.remove('hasCard','hasPaper');top();
  document.title='开卷数学 · 北京小学题型地图';from='';
- if(page==='steps'||!page||page==='map'){
+ if(!page||page==='map'||page==='models'){
+   if(modelIndex.has(id))modelDetail(modelIndex.get(id));
+   else modelHome(id==='group'?tag:undefined);
+ }else if(page==='test'){mixedTest()}
+ else if(page==='steps'){
    goPlan(parts);
  }else if(mode==='papers'){
    if(id&&paper(id)){
@@ -644,7 +797,9 @@ function route(){
      clearMap(f);
      if(f==='大题')sub=c.major;
    }
-   cur=c;from=prevHash;hide=false;document.body.classList.add('hasCard');renderMap();
+   cur=c;from=prevHash;
+   if(prev==='papers'&&parts[3]===focusPaper&&parts[4]&&f==='大题')from+='/'+parts[4];
+   hide=false;document.body.classList.add('hasCard');renderMap();
    $('#list').scrollTop=oldY;
    const a=$('.result.active');if(a&&a.offsetParent)a.scrollIntoView({block:'nearest'});
    document.title=(c.strategy?.title||c.name)+' · 开卷数学';
@@ -653,6 +808,7 @@ function route(){
   renderMap();
  }
  window.scrollTo(0,0);
+ if(page==='models'&&id==='group')$('#modelIndex')?.scrollIntoView();
  if(page==='steps'&&id==='home'&&innerWidth<=900){
   const target=parts[3]?$('.sixActs'):$('.relationList');
   if(target)target.scrollIntoView({block:'start'});
@@ -676,6 +832,10 @@ document.addEventListener('click',e=>{
  const v=el.dataset.v;
  switch(el.dataset.do){
  case 'openForm':location.hash=v==='0'?'#map':'#study/'+v;break;
+ case 'switchDemo':demoSaved=v==='1';$('#demoPair').innerHTML=exampleSwitch();$('#demoPair [aria-pressed=true]').focus({preventScroll:true});break;
+ case 'modelInfo':modal('解题模型怎么归并',modelInfo());break;
+ case 'newQuiz':newQuiz();$('#quizBox summary').focus({preventScroll:true});break;
+ case 'resetModels':modelQuery='';$('#modelSearch').value='';showIndex();break;
  case 'planInfo':modal('大题怎么归类',planStat());break;
  case 'printPlan':window.print();break;
  case 'planPick':planFilter=v;$('#planFilter').value=v;routeResults();break;

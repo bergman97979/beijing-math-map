@@ -176,3 +176,140 @@ dialog{border:0;outline:0;color:var(--ink);max-width:min(550px,94vw);width:550px
 @media print{.studyModes,.pathLinks,.also,.jumpLinks,.planKicker,.family,.planFoot,.planLeft,.paperPlans{display:none!important}.introPlans{display:block}.planPanel,.standalone{border:0;box-shadow:none;margin:0;padding:0;width:100%}.oneStep,.caseSummary,.takeaway{break-inside:avoid}.oneStep p{font-size:12pt}}
 .compareYears{margin-top:14px;color:var(--blue)}.compareYears summary{font-size:14px}.pair{margin:10px 0;border-collapse:collapse;color:var(--ink);width:100%;font-size:14px}.pair th,.pair td{border:1px solid var(--line);text-align:center;padding:7px 4px}.pair th{background:#f5f8fe}.pair b{color:#9f4e12;background:#fff0d6}.sixActs,.relationList{scroll-margin-top:22px}
 @media(max-width:600px){.pair{font-size:11px}.pair th,.pair td{padding:7px 2px}.compareYears summary{font-size:13px}}
+
+/* 解题模型 */
+.modelsPage{max-width:1520px;margin:0 auto;padding-bottom:40px}
+.modelsPage h2{font-size:19px;line-height:1.5}
+.modelStart,.modelGrid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:18px}
+.modelStart>.panel,.modelQuiz,.modelExamples,.modelRel,.modelCard{padding:22px 26px}
+#demoPair{background:linear-gradient(120deg,#edf1ff,#fafbff);border-color:#dbe3ff}
+.demoKicker,.quizTop{color:var(--blue);font-size:13px;font-weight:650}
+#demoPair h2{margin:4px 0 12px}
+#demoPair a,.modelQuiz>a{font-size:13px;display:inline-block;margin-top:11px;font-weight:550}
+.pairToggle,.fractionTape,.allHeading,.leaderTop,.leaders a,.modelLine,.modelGroup h3,.modelTitle,.sheetTools,.sheetTools>div,.flipCard,.quizActions,.quizTop,.modelEntry,.chainLinks,.allHeading>div,.allHeading label{display:flex;align-items:center}
+.pairToggle{gap:4px;padding:3px;border:1px solid #d6defb;background:#fff;border-radius:10px;max-width:360px}
+.pairToggle button{flex:1;border-radius:7px;padding:6px;text-align:center;font-size:14px;font-weight:600}
+.pairToggle button[aria-pressed=true]{background:var(--blue);color:white}
+.fractionTape{max-width:360px;gap:2px;margin:16px 0 11px;color:#526282}
+.fractionTape div{flex:4;border-radius:5px 0 0 5px;background:#dce3f8;font-size:13px;text-align:center;line-height:32px;white-space:nowrap}
+.fractionTape div+div{flex:1;border-radius:0 5px 5px 0}
+.fractionTape:not(.isSave) div:first-child,.fractionTape.isSave div+div{background:var(--teal);color:#fff;font-weight:600}
+#demoPair p,#leaderBox p,.modelExamples p,.modelFold p,.mixedTest>p{font-size:14px;color:#50607c}
+#demoPair strong{display:block;font-size:19px;line-height:1.5;margin-top:3px}
+.leaderTop,.sheetTools,.flipCard,.quizTop,.allHeading{justify-content:space-between;gap:10px}
+#leaderBox{display:flex;flex-direction:column}
+.leaders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:15px 0;flex:1}
+.leaders a{gap:10px;padding:12px;border-radius:11px;background:#f6f8fc;color:var(--ink)}
+.leaders a:hover,.modelLine:hover{background:var(--light);color:var(--blue)}
+.leaders span{font-weight:600;text-align:center;width:24px;line-height:24px;border-radius:7px;color:var(--blue);background:#e6ebff;font-size:14px;flex-shrink:0}
+.leaders b,.modelLine b{font-size:15px;font-weight:550;line-height:1.45}
+.leaders small,.modelLine svg,.modelGroup h3 small{font-size:13px;color:var(--muted);margin-left:auto;white-space:nowrap;font-weight:400}
+.textOnly{color:var(--blue);font-size:inherit}
+.allHeading{margin:26px 0 13px}
+.allHeading>div{gap:12px}
+.allHeading span{color:var(--muted);font-size:14px}
+.allHeading label{width:min(100%,355px);border-radius:10px;gap:9px;padding:7px 12px;background:white;border:1px solid #cfd9eb;color:var(--muted)}
+.allHeading label:focus-within{border-color:var(--blue)}
+.allHeading input{min-width:0;width:100%;font-size:14px;background:transparent;border:0;outline:0;color:var(--ink)}
+#modelIndex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;scroll-margin-top:80px;align-items:start}
+.noModel{grid-column:1/-1}
+.modelGroup{padding:17px 16px 10px}
+.modelGroup h3{font-size:16px;gap:9px;margin:1px 6px 10px;color:var(--accent)}
+.modelLine{gap:12px;color:var(--ink);border-top:1px solid #ecf0f6;padding:12px 7px}
+.modelLine small{font-size:13px;color:var(--accent);font-weight:600}
+.modelEnd{color:var(--muted);font-size:14px;margin:18px 0}
+.modelGrid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.modelGrid>div,.modelGrid aside{min-width:0}
+.modelSheet{max-width:1140px}
+.sheetTools{padding:20px 0 14px;font-size:14px}
+.sheetTools>div,.chainLinks,.quizActions,.modelEntry{gap:12px;flex-wrap:wrap}
+.modelTitle{gap:16px;padding-bottom:19px}
+.modelTitle>span{font-size:22px;background:var(--blue);border-radius:14px;min-width:54px;line-height:54px;text-align:center;color:#fff;font-weight:650}
+.modelTitle p{color:var(--muted);font-size:13px;margin-bottom:2px}
+.modelTitle h1{font-size:24px}
+.modelField{display:grid;grid-template-columns:116px 1fr;border-top:1px solid var(--line);padding:19px 0;gap:16px;line-height:1.85;font-size:16px}
+.modelField:last-child{padding-bottom:0}
+.modelField>div:first-child{font-size:14px;font-weight:600;color:var(--blue)}
+.modelField small{display:inline-block;text-align:center;width:22px;line-height:22px;margin-right:8px;background:var(--light);border-radius:50%;font-size:13px}
+.modelField:nth-child(3)>div+div{font-weight:650;color:var(--teal)}
+.modelField:last-child>div:first-child{color:#a9501c}
+.modelField:last-child small{background:#fff2de}
+.modelField ol{margin:0;padding:0 0 0 1.2em}
+.modelField li+li{margin-top:7px}
+.modelField li::marker{color:var(--muted);font-size:14px}
+.modelQuiz{background:#f1faf8;border-color:#c6e7df}
+.quizTop{color:var(--teal);font-size:15px}
+.quizTop small{font-weight:400;font-size:13px}
+.modelQuiz h2{font-size:17px;line-height:1.7;margin:10px 0}
+.modelsPage summary{cursor:pointer;font-weight:550;font-size:14px;color:var(--blue)}
+.modelQuiz summary{color:var(--teal);padding:5px 0}
+.modelQuiz details p{padding:8px 0 4px}
+.modelExamples,.modelFold,.modelRel{margin-top:16px}
+.modelExamples p{margin:6px 0 13px}
+.modelExamples>div,.modelFold>div,.sourcesFold>a,.modelRel>a{border-top:1px solid var(--line);padding:10px 0;display:block}
+.modelExamples>div:last-child,.modelFold>div:last-child,.modelRel>a:last-child{padding-bottom:0}
+.modelExamples b,.modelExamples span,.sourcesFold strong{display:block}
+.modelExamples span,.sourcesFold span{color:var(--muted);font-size:14px;margin:3px 0}
+.modelExamples strong{color:var(--teal)}
+.modelRel h3{font-size:16px;margin-bottom:10px}
+.modelFold{padding:16px 22px;font-size:14px}
+.modelFold summary{font-size:15px}
+.modelFold[open] summary{padding-bottom:11px}
+.modelFold p{margin:3px 0 7px}
+.sourcesFold>a{position:relative;padding-right:15px}
+.sourcesFold svg{position:absolute;right:0;top:calc(50% - 7px)}
+.flipCard{margin:16px 0;font-size:14px}
+.mixedTest{max-width:710px;margin-top:28px}
+.mixedTest h1{margin:20px 0 5px}
+#quizBox{margin-top:18px}
+.mixedTest .modelQuiz{background:white;padding:30px}
+.mixedTest .modelQuiz h2{font-size:20px;margin:18px 0}
+.quizActions{margin-top:20px;gap:22px}
+.modelEntry,.stepModels{font-size:14px;background:#f4f7ff;padding:10px 13px;border-radius:10px;margin-top:10px;line-height:1.65}
+.stepModels{color:#374c72}
+.chainLinks{gap:4px 10px;font-weight:550}
+.chainLinks span{color:#7689a9}
+.stepModels .chainLinks{margin-bottom:3px}
+@media(max-width:1150px){
+ .leaders a{padding:10px 8px;gap:6px}.leaders b{font-size:14px}.leaders small{font-size:12px}
+ .modelStart>.panel,.modelQuiz,.modelCard,.modelExamples,.modelRel{padding:18px}
+}
+@media(max-width:950px){
+ .modelStart{grid-template-columns:1fr 1fr;gap:12px}
+ .leaders{grid-template-columns:1fr;gap:4px;margin:8px 0}
+ .leaders a{padding:6px 9px}
+ #modelIndex{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .modelField{grid-template-columns:1fr;gap:6px;padding:13px 0}
+ .modelGrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+}
+@media(max-width:720px){
+ .modelStart,.modelGrid{grid-template-columns:1fr}
+ .studyModes{gap:0;justify-content:space-between}
+ .studyModes a{padding-inline:1px;font-size:13px;white-space:nowrap}
+ .allHeading{flex-wrap:wrap;margin:18px 0 12px}.allHeading label{width:100%}
+ .allHeading input{font-size:16px}
+ .modelTitle h1{font-size:21px}
+ .modelGrid aside{display:flex;flex-direction:column}
+ .modelTitle{gap:12px;padding-bottom:14px}
+ .modelField{font-size:15px}
+ .modelField>div:first-child{font-size:14px}
+ .modelStart>.panel,.modelQuiz,.modelCard,.modelExamples,.mixedTest .modelQuiz,.modelRel,.modelFold{padding:16px}
+ .modelsPage h2{font-size:17px}
+ .sheetTools{padding:13px 0}
+ .modelQuiz h2{font-size:16px}
+ .chainLinks{gap:3px 6px}
+ .leaders b{font-size:15px}
+ #demoPair h2{margin:2px 0 9px}
+ #demoPair a{margin-top:7px}
+ .fractionTape{margin:12px 0 8px}
+ .pairToggle,.fractionTape{max-width:none}
+ #leaderBox p,#demoPair p,.modelEnd{font-size:13px}
+}
+@media(max-width:550px){#modelIndex{grid-template-columns:1fr}}
+@media(max-width:360px){.studyModes a{font-size:12px}.studyModes{gap:4px;overflow-x:auto}.leaders b{font-size:14px}.fractionTape div{font-size:12px}}
+@media print{
+ .sheetTools,.modelFold,.modelRel,.modelQuiz>a,.flipCard,.quizActions,.chainLinks span,.modelEntry{display:none!important}
+ .modelGrid{display:block}.modelCard,.modelExamples,.modelQuiz{padding:8px 0;border:0;background:white;break-inside:avoid}
+ .modelField{padding:10px 0;font-size:11pt}.modelQuiz{margin-top:10px}.modelExamples>div{padding:4px 0}
+}
+.modelQuiz details:not([open])>:not(summary){display:none}
