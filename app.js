@@ -97,7 +97,7 @@ function group(i) {
 
 function topic(i,j,query) {
   const g=groups[i], t=g.topics[j], p=papers[t.paper];
-  const label=t.number.includes('、') ? t.number.replace('、','、第')+'题' : '第'+t.number.replace(/[①②③④]$/, '')+'题'+(t.number.match(/[①②③④]$/)?.[0]||'');
+  const label=t.number.includes('、') ? '第'+t.number.replace('、','大题第')+'小题' : '第'+t.number.replace(/[①②③④]$/, '')+'题'+(t.number.match(/[①②③④]$/)?.[0]||'');
   main.innerHTML=`<section class="narrow t${i}">
     ${query ? back('#search/'+query,'搜索结果') : back('#group/'+i,g.name)}
     <h1>${esc(t.name)}</h1>
