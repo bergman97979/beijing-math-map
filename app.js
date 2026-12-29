@@ -95,11 +95,85 @@ function group(i) {
   </section>`;
 }
 
-function topic(i,j,query) {
+// Each number points to an existing topic in the same group.
+const branches = [
+  [['认识数',[0,1,2]], ['四则运算',[3,4,5]], ['方程与单位',[6,7]]],
+  [['占比与互化',[0,6]], ['看增减',[1,2]], ['折扣与利息',[3,4,5]]],
+  [['比和比例',[0,1,2,3]], ['行程与工程',[4,5,6]], ['计费与比价',[7,8]]],
+  [['多边形',[0,1]], ['圆和扇形',[2,3]], ['位置与变化',[4,5,6]]],
+  [['面积和体积',[0,1,2]], ['装水与排水',[3,4]], ['看形状',[5,6]]],
+  [['图表与平均数',[0,1,2,3]], ['机会大小',[4]], ['找规律',[5,6]]]
+];
+
+function mindMap(i) {
+  const group=groups[i];
+  const overview=!group;
+  const center=overview ? '北京小学数学' : group.name;
+  const nodes=overview ? groups.map((g,n)=>`
+    <a class="arm t${n}" data-from="center" href="#mind/${n}">
+      <span class="hub" id="hub${n}">${picture(n)}<b>${g.name}</b></span>
+      <span class="twig">${branches[n].map(([name])=>`<span class="bud" data-from="hub${n}">${esc(name)}</span>`).join('')}</span>
+    </a>`).join('') :
+    branches[i].map(([name,ids],n)=>`
+      <div class="arm">
+        <h2 id="hub${n}" class="hub" data-from="center">${name}</h2>
+        <div class="twig">${ids.map(j=>`<a class="bud" data-from="hub${n}" href="#mind/${i}/${j}">${esc(group.topics[j].name)}${arrow}</a>`).join('')}</div>
+      </div>`).join('');
+  main.innerHTML=`<section class="mind ${overview?'overview':'branch t'+i}">
+    ${overview ? '<p class="prompt">点一个分支，看看有哪些题型</p>' : back('#mind','总图')}
+    <div class="diagram">
+      <svg class="wires" aria-hidden="true"></svg>
+      <h1 id="center">${overview?'<img src="icon.svg" alt="">':picture(i)}${center}</h1>
+      ${nodes}
+    </div>
+  </section>`;
+  const board=main.querySelector('.diagram');
+  const svg=board.querySelector('.wires');
+  const curves=[];
+  for(const end of board.querySelectorAll('[data-from]')) {
+    const start=board.querySelector('#'+end.dataset.from);
+    const node=end.matches('.arm') ? end.querySelector('.hub') : end;
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('stroke',getComputedStyle(node).getPropertyValue('--wire'));
+    path.setAttribute('stroke-width',start.id==='center'?3.5:2.5);
+    svg.append(path);
+    curves.push({start,node,path});
+  }
+  function draw(){
+    const origin=board.getBoundingClientRect();
+    const compact=getComputedStyle(board).getPropertyValue('--compact').trim()==='1';
+    for(const {start,node,path} of curves) {
+      const a=start.getBoundingClientRect(), b=node.getBoundingClientRect();
+      if(!b.width){path.setAttribute('d','');continue}
+      let x=a.left+a.width/2-origin.left, y=a.top+a.height/2-origin.top;
+      let u=b.left+b.width/2-origin.left, v=b.top+b.height/2-origin.top;
+      if(compact && overview){
+        const sign=Math.sign(v-y);
+        y+=sign*(a.height/2-4); v-=sign*(b.height/2-4);
+        path.setAttribute('d',`M${x},${y} C${x},${(y+v)/2} ${u},${(y+v)/2} ${u},${v}`);
+      }else if(compact && start.id==='center'){
+        path.setAttribute('d',`M${x},${y} H26 Q10,${y} 10,${y+16} V${v-14} Q10,${v} 24,${v} H${u}`);
+      }else{
+        const sign=Math.sign(u-x);
+        x+=sign*(a.width/2-3);u-=sign*(b.width/2-3);
+        const mid=(x+u)/2;
+        path.setAttribute('d',`M${x},${y} C${mid},${y} ${mid},${v} ${u},${v}`);
+      }
+    }
+  }
+  draw();
+  resizeMap=new ResizeObserver(draw);
+  resizeMap.observe(board);
+  for (const {node} of curves) resizeMap.observe(node);
+}
+let resizeMap;
+
+
+function topic(i,j,query,fromMind=false) {
   const g=groups[i], t=g.topics[j], p=papers[t.paper];
   const label=t.number.includes('、') ? '第'+t.number.replace('、','大题第')+'小题' : '第'+t.number.replace(/[①②③④]$/, '')+'题'+(t.number.match(/[①②③④]$/)?.[0]||'');
   main.innerHTML=`<section class="narrow t${i}">
-    ${query ? back('#search/'+query,'搜索结果') : back('#group/'+i,g.name)}
+    ${fromMind ? back('#mind/'+i,g.name+'导图') : query ? back('#search/'+query,'搜索结果') : back('#group/'+i,g.name)}
     <h1>${esc(t.name)}</h1>
     <div class="method">${t.lines.map(line=>`<p>${esc(line)}</p>`).join('')}</div>
     <a class="source" href="${esc(p.url)}#page=${t.page}" target="_blank" rel="noopener">
@@ -140,9 +214,16 @@ function encodeURIComponentSafe(s) {
 function render(){
   const [route,i,j,raw]=location.hash.slice(1).split('/');
   const q = raw && encodeURIComponentSafe(raw);
-  const paper=route==='papers';
-  nav.forEach((a,n)=>n===Number(paper) ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
-  if(paper) library(i);
+  resizeMap?.disconnect();
+  resizeMap=null;
+  const section = ['papers','mind'].includes(route) ? route : 'map';
+  nav.forEach(a=>a.hash==='#'+section ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
+  if(route==='papers') library(i);
+  else if(route==='mind'){
+    const validGroup=/^[0-9]$/.test(i) && groups[i];
+    if(validGroup && /^\d+$/.test(j) && groups[i].topics[j]) topic(i,j,null,true);
+    else mindMap(validGroup ? i : undefined);
+  }
   else if(route==='group' && /^\d+$/.test(i) && groups[i]) group(i);
   else if(route==='topic' && /^\d+$/.test(i) && /^\d+$/.test(j) && groups[i]?.topics[j]) topic(i,j,q);
   else home();
