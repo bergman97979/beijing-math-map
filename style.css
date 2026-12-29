@@ -313,3 +313,170 @@ dialog{border:0;outline:0;color:var(--ink);max-width:min(550px,94vw);width:550px
  .modelField{padding:10px 0;font-size:11pt}.modelQuiz{margin-top:10px}.modelExamples>div{padding:4px 0}
 }
 .modelQuiz details:not([open])>:not(summary){display:none}
+
+/* 从题干到第一步 */
+.quickStart,.choiceGrid,.decisionList,.wayLine{display:grid;gap:14px}
+.quickStart{grid-template-columns:1.6fr 1fr 1fr;margin-bottom:16px}
+.quickStart a,.decisionBar,.decisionBar>div,.choiceCrumbs,.findSteps,.decisionLink,.answerMeta,.optionFoot,.exerciseOpt,.chainNav,.seqLink,.rareRow small{display:flex;align-items:center}
+.quickStart a{gap:14px;padding:14px 19px;border-radius:15px;background:white;color:var(--ink);border:1px solid #dce3f5}
+.quickStart a:hover,.decisionLink:hover,.exerciseOpt:not(:disabled):hover{border-color:#8198e3;background:#f3f6ff;color:#2745b8}
+.quickStart a>svg,.decisionLink>svg{margin-left:auto}
+.quickStart b,.quickStart small,.decisionLink b,.decisionLink small,.samplePanel small,.moreExamples small{display:block}
+.quickStart b{font-size:16px}
+.quickStart small,.decisionLink small,.moreExamples small,.samplePanel small{font-size:13px;font-weight:400;color:#586988}
+.quickStart .startNow{background:#3349b8;color:white;border-color:#3349b8}
+.quickStart .startNow:hover{background:#233aa6;color:white}
+.quickStart .startNow small{color:#e2ebff}
+.quickStart .startNow>span,.taskIcon{display:grid;place-items:center;border-radius:12px;flex:none;width:40px;height:40px;background:#ffffff22}
+.modelsPage.chooseWrap,.modelsPage.samplesPage{max-width:1130px}
+.decisionBar,.decisionBar>div,.answerMeta,.chainNav,.optionFoot,.seqLink,.rareRow small{gap:13px;justify-content:space-between;flex-wrap:wrap}
+.decisionBar{margin:19px 0 15px;font-size:14px}
+.choiceGrid{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:19px;align-items:start}
+.choiceGrid>*{min-width:0}
+.decisionPanel,.samplePanel{padding:26px 28px}
+.decisionAside,.moreExamples{padding:23px}
+.decisionAside{background:#eaf6f5;border-color:#c9e5df}
+.decisionAside>p,.moreExamples>p,.remember>p{color:#35546a;line-height:1.7;margin:9px 0 0}
+.decisionAside>a,.clueLink{display:inline-block;margin-top:10px;font-size:14px;font-weight:550}
+.moreExamples,.samplePanel+.samplePanel{margin-top:16px}
+.moreExamples h3{font-size:16px}
+.moreExamples>a{display:block;margin-top:10px;border-top:1px solid var(--line);padding:12px 0 0}
+.decisionTag{font-size:14px;color:var(--teal);font-weight:650;margin:0 0 7px}
+.decisionAside h2,.exerciseStep h2,.finished h2,.samplePanel h2{font-size:18px;line-height:1.65}
+.choiceCrumbs{color:#7c8aa0;gap:5px;font-size:13px;padding:16px 0 0;flex-wrap:wrap}
+.findSteps{gap:14px;font-size:14px;border-bottom:1px solid var(--line);padding-bottom:17px}
+.findSteps b{margin-right:auto}
+.findSteps span{font-size:13px;color:#667492}
+.findSteps .now,.findSteps .passed{font-weight:650;color:var(--blue)}
+.findSteps .passed{color:var(--teal)}
+.decisionPanel h1,.sampleHero h1{font-size:25px;margin:10px 0}
+.findSteps+h1{margin-top:22px}
+.choiceLead,.sampleHero p{color:#576982}
+.decisionList{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:22px;gap:12px}
+.decisionLink{gap:10px;font-size:16px;color:var(--ink);background:#f9faff;border-radius:13px;border:1px solid #e1e7f6;padding:16px 13px}
+.decisionLink small{margin-top:4px;line-height:1.5}
+.decisionLink>svg{color:#6078a3}
+.taskIcon{background:#fff;color:var(--tone);border:1px solid #e6ebf8}
+.compactList .decisionLink{padding:16px 18px}
+.decisionLink b{font-weight:600}
+.optionFoot{margin-top:21px;font-size:13px;color:var(--muted)}
+.lineFirst,.guard,.lastCalc,.compareWays,.finished{background:#f2f5ff;border-radius:11px;margin-top:18px;padding:17px}
+.lineFirst>b,.exerciseStep small{color:var(--blue);font-size:14px;font-weight:600}
+.lineFirst>strong{display:block;font-size:19px;line-height:1.8;margin-top:5px}
+.guard{background:#fff6e8;color:#753b11;padding:13px 15px;font-size:15px}
+.guard b{margin-right:10px}
+.answerMeta{font-size:14px;margin:18px 0}
+.resultSteps,.answerFold{border-top:1px solid #dce3f1;margin-top:16px;padding-top:14px}
+.resultSteps p,.answerFold p{margin:9px 0;line-height:1.8}
+.resultSteps ol{padding-left:1.5em;line-height:1.9}
+.modelBranch{margin:14px 5px;font-size:14px}
+.compareWays{margin-top:16px;padding:14px 16px}
+.compareWays .row{font-size:15px}
+.compareWays .row button{font-size:13px}
+.choiceWhy{color:#3e5071;font-size:14px;margin:8px 0 11px;line-height:1.75}
+.choiceWhy strong{color:var(--teal)}
+.wayLine{grid-template-columns:minmax(0,1fr) 15% 20% 15%;align-items:center;gap:3px;line-height:1.45;background:white;border-top:1px solid #e7ebf6;text-align:center;padding:10px;font-size:13px;width:100%}
+.wayLine>span:first-child{text-align:left;font-size:14px;font-weight:550}
+.wayLine.wayHead,.wayHead>span:first-child{background:#e5eafa;font-size:12px;font-weight:500;color:#49567b}
+.wayHead{border-radius:8px 8px 0 0}
+.wayLine:last-of-type{border-radius:0 0 8px 8px}
+button.wayLine:hover{background:#f9faff}
+.wayLine em{color:#fff;background:var(--teal);border-radius:5px;font-size:11px;font-style:normal;padding:2px 5px;margin-right:5px;display:inline-block}
+.wayNote{color:#596c87;font-size:12px;margin-top:9px}
+.methodFocus{outline:2px solid #4965db;outline-offset:2px}
+.chainMenu{grid-template-columns:repeat(3,minmax(0,1fr))}
+.exerciseQ{font-size:17px;line-height:1.85;margin-bottom:16px}
+.exerciseStep{border-top:1px solid var(--line);padding-top:13px}
+.exerciseStep h2{margin:4px 0 11px}
+.exerciseChoices{display:flex;flex-direction:column;gap:9px}
+.exerciseOpt{text-align:left;gap:12px;padding:12px 14px;border:1px solid #dbe3f3;border-radius:10px;color:#213558;line-height:1.65;font-size:16px}
+.exerciseOpt>span:first-child{font-weight:600;min-width:23px;color:var(--blue)}
+.exerciseOpt.optGood,.goodNote,.finished{color:#065a4f;background:#eaf8f4;border-color:#78cbbb}
+.exerciseOpt.optWrong,.badNote{color:#8d4524;background:#fff4e5;border-color:#f0bb88}
+.exerciseOpt:disabled{cursor:default}
+.exerciseNote:not(:empty){padding:15px;border-radius:12px;margin:15px 0 2px;line-height:1.75;scroll-margin:20px}
+.exerciseNote .primary{margin-top:12px}
+.exerciseNote div{font-weight:650}
+.lastCalc{padding:10px 13px;font-size:14px;color:var(--blue);margin:0 0 12px}
+.remember{padding:12px 0;border-top:1px solid #cde2e3}
+.remember p{margin:5px 0 0}
+.finished h2{margin:11px 0}
+.chainNav{margin-top:16px}
+.sampleHero{margin:20px 0}
+.samplesPage .choiceGrid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.samplePanel p{font-size:15px;line-height:1.8;margin:9px 0;color:#405273}
+.samplePanel table{min-width:0;border-collapse:collapse;width:100%;font-size:14px;margin:14px 0}
+.samplePanel td,.samplePanel th{padding:11px 6px;text-align:center;border-bottom:1px solid var(--line)}
+.samplePanel th{font-size:13px;color:var(--blue);background:#f1f4ff}
+.samplePanel tr td:first-child{font-weight:550}
+.samplePanel .dataCaveat{font-size:13px;color:#60718c;margin:16px 0 0}
+.sampleHint{background:#e8f7f4;color:#13594f;border-radius:11px;padding:15px;margin:12px 0}
+.samplePanel summary{margin:16px 0}
+.seqLink,.rareRow{border-top:1px solid var(--line);padding:11px 0}
+.rareRow small{justify-content:flex-start;gap:10px}
+.rareRow small a{color:#5f7290}
+.seqLink span{font-size:13px;color:#566d8a}
+@media(max-width:980px){
+ .decisionPanel,.samplePanel,.decisionAside,.moreExamples{padding:19px}
+ .choiceGrid,.samplesPage .choiceGrid{gap:13px;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+ .decisionList,.compactList{gap:9px}
+ .decisionLink,.compactList .decisionLink{padding:13px 10px;font-size:15px}
+ .decisionLink .taskIcon{display:none}
+ .quickStart a{padding:12px}
+ .quickStart a>span{display:none}
+ .chainMenu{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .choiceGrid,.samplesPage .choiceGrid{grid-template-columns:1fr}
+ .quickStart{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+ .quickStart .startNow{grid-column:1/-1}
+ .quickStart a{padding:10px 14px;border-radius:12px;gap:6px}
+ .quickStart a>span{display:grid;flex:none}
+ .quickStart b{font-size:15px}.quickStart small{font-size:12px}
+ .findSteps{gap:9px;padding-bottom:12px}
+ .decisionPanel,.samplePanel,.decisionAside,.moreExamples{padding:17px}
+ .decisionPanel h1,.sampleHero h1{font-size:21px}
+ .decisionBar{margin:13px 0;font-size:13px}
+ .decisionBar,.decisionBar>div,.optionFoot,.answerMeta,.chainNav{gap:9px}
+ .decisionList{margin-top:14px}
+ .choiceLead,.sampleHero p{font-size:14px}
+ .lineFirst strong,.exerciseStep h2,.decisionAside h2,.finished h2,.samplePanel h2{font-size:17px}
+ .exerciseQ,.exerciseOpt{font-size:15px}
+ .samplePanel p{font-size:14px}
+ .samplePanel table,.samplePanel th{font-size:13px}
+ .samplePanel small{font-size:12px}
+ .samplePanel td,.samplePanel th{padding:8px 2px}
+}
+@media(max-width:540px){
+ .decisionList .decisionLink{min-height:75px;padding:14px}
+ .decisionList .decisionLink>svg{display:none}
+ .compactList,.chainMenu{grid-template-columns:1fr}
+ .compactList .decisionLink,.chainMenu .decisionLink{min-height:47px;padding:12px 14px}
+ .compactList .decisionLink>svg,.chainMenu .decisionLink>svg{display:block}
+ .findSteps span{font-size:12px}.decisionLink small{font-size:12px}
+ .compareWays{padding:12px}
+ .wayLine{grid-template-columns:minmax(0,1fr) 14% 20% 16%;padding:9px 6px;font-size:12px}
+ .wayLine span:first-child{font-size:13px}.wayLine.wayHead span:first-child{font-size:12px}
+ .seqLink{font-size:13px}
+}
+@media(max-width:360px){
+ .decisionPanel,.samplePanel{padding:12px}.findSteps{gap:6px}.findSteps b{font-size:12px}
+ .samplePanel table,.samplePanel th,.samplePanel small{font-size:11px}
+ .decisionList .decisionLink{padding:10px}
+}
+@media print{
+ .decisionBar,.quickStart,.optionFoot,.chainNav,.modelBranch,.clueLink,.exerciseChoices{display:none!important}
+ .choiceGrid,.samplesPage .choiceGrid{display:block}
+ .decisionPanel,.compareWays,.samplePanel{break-inside:avoid;border:0}
+}
+.outlineGrid,.restList>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.restList>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px}
+.outlineGrid .samplePanel+.samplePanel{margin:0}
+.outlineGrid .samplePanel .outlineStop{font-size:14px;color:#87481e}
+.outlineLine{display:flex;align-items:center;gap:12px;border-top:1px solid #e4e9f1;padding:10px 0}
+.outlineLine>svg{margin-left:auto}
+.restList{margin-top:16px}
+.allHeading a{font-size:14px}
+@media(max-width:840px){.restList>div{grid-template-columns:repeat(2,minmax(0,1fr))}.outlineGrid{grid-template-columns:1fr}}
+@media(max-width:560px){.restList>div{grid-template-columns:1fr}.allHeading>div{flex-wrap:wrap;gap:7px 10px}}
+@media print{.outlineGrid{display:block}.outlinePage .samplePanel{padding:8px}.outlineLine{font-size:11pt;padding:4px}.outlinePage .decisionBar{display:none}.restList>div{grid-template-columns:repeat(2,minmax(0,1fr))}}

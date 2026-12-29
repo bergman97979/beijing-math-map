@@ -123,9 +123,58 @@ multi=sum(len({variants[c] for c in v['path']})>1 for v in overrides.values())
 print('解题模型',len(model_ids),'考法',len(variants),'分项',len(all_rows),'单独提示',len(overrides),'显式跨模型',multi)
 
 
+# Group -> situation -> clue. Different entry points may share the same variant.
+decisions=read(data/'decisions.json')
+families=decisions['families']
+covered=[mid for f in families for mid in f['links']]
+assert len(covered)==len(set(covered)) and set(covered)<=model_ids
+assert all(f['name'] and f['rule'] and f['example'] and f['stop'] and all(f['links'].values()) for f in families)
+assert len(families)+len(model_ids)-len(covered)==23
+tree=decisions['tree']
+branches={};groups=set();routed=set()
+for group in tree:
+    gid=group['id']
+    assert gid not in groups and group['name'] and group['cue'] and group['branches']
+    groups.add(gid)
+    for b in group['branches']:
+        bid=b['id']
+        assert bid not in branches and b['name'] and b['ask'] and b['results'],bid
+        assert len({opt['card'] for opt in b['results']})==len(b['results']),bid
+        branches[bid]=b
+        for opt in b['results']:
+            assert opt['label'] and opt['line'] and opt['card'] in variants,opt
+            assert 'demo' not in opt or len(opt['demo'])==3 and all(opt['demo'])
+            routed.add(opt['card'])
+assert routed==set(variants)==set(decisions['reviews']),routed^set(variants)
+assert set(decisions['starters'])==model_ids
+assert all(variants[cid]==mid for mid,cid in decisions['starters'].items())
+for c in cards:
+    if c['id'] not in routed:continue
+    review=decisions['reviews'][c['id']]
+    keys={m['key'] for m in c['methods']}
+    assert keys==set(review['load']) and review['first'] in keys and review['why'],c['id']
+    assert all(x in range(4) for x in review['load'].values()),c['id']
+# Compare sequences only within complete papers, after all row overrides.
+cohorts={p['id']:p['year'] for p in papers if p['complete']}
+sequences={key:tuple(variants[c] for c in overrides.get(key,{'path':[cid]})['path'])
+           for key,cid in all_rows.items() if key.split('/')[0] in cohorts}
+past={seq for k,seq in sequences.items() if cohorts[k.split('/')[0]]<2026}
+unseen={k for k,seq in sequences.items() if cohorts[k.split('/')[0]]==2026 and len(seq)>1 and seq not in past}
+challenges=decisions['practice']
+assert len({q['source'] for q in challenges})==len(challenges)
+assert {q['source'] for q in challenges}==unseen, unseen^{q['source'] for q in challenges}
+for q in challenges:
+    assert q['title'] and q['q'] and q['check'] and len(q['steps'])==len(sequences[q['source']])
+    for s in q['steps']:
+        assert s['ask'] and s['work'] and len(s['choices'])==3 and len({v[0] for v in s['choices']})==3
+        assert all(len(v)==2 and all(v) for v in s['choices'])
+print('判断树',len(groups),'个入口',len(branches),'个分支',len(routed),'种考法',
+      sum(len(v['load']) for v in decisions['reviews'].values()),'种解法',len(challenges),'道组合训练')
+
+
 used=set(x[2] for p in papers for x in p['items'])
 print('题型',len(ids),'有样本',len(used),'解法',sum(len(c['methods']) for c in cards),'知识点',len({c['key'] for c in cards}),'卷',len(papers),'整卷',sum(p['complete'] for p in papers),'分项',sum(len(p['items']) for p in papers),'区域',len({p['district'] for p in papers}))
 print('领域',Counter(c['g'] for c in cards))
-s=json.dumps(dict(cards=cards,papers=papers,cases=cases,choices=choices,routes=routes,**model_data),ensure_ascii=False,separators=(',',':'))
+s=json.dumps(dict(cards=cards,papers=papers,cases=cases,choices=choices,routes=routes,decisions=decisions,**model_data),ensure_ascii=False,separators=(',',':'))
 assert '</script' not in s.lower()
 (root/'data.js').write_text('window.BJ='+s+';\n',encoding='utf-8')
