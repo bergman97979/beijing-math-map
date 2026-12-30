@@ -142,7 +142,8 @@ function home() {
       const all=main.dataset.view==='all';
       results.innerHTML=`<div class="switch"><button aria-pressed="${!all}">一招解多题</button><button aria-pressed="${all}">全部题型</button></div>
       <div class="tiles">${(all?groups:methods).map((t,i)=>`<a class="tile t${all?i:[1,5,2,0,4,3][i]}" href="#${all?'group':'method'}/${i}">
-      ${all?picture(i):sketch(i)}<strong>${esc(t.name||t.title)}</strong><small>${esc(t.hint)}</small></a>`).join('')}</div>`;
+      ${all?picture(i):sketch(i)}<strong>${esc(t.name||t.title)}</strong><small>${esc(t.hint)}</small></a>`).join('')}</div>
+      ${all?'':`<a href="#quick/0/0" class="challenge">遮住题型，试试 6 道真题${arrow}</a>`}`;
       results.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{main.dataset.view=i?'all':'short';filter();results.querySelectorAll('button')[i].focus({preventScroll:true})});
       return;
     }
@@ -180,6 +181,30 @@ function home() {
   input.onkeydown=e=>{if(e.key==='Enter' && !e.isComposing) results.querySelector('.row')?.click()};
   filter();
 }
+function quick(set,at){
+  const [pid,part,question,hint,trap,pictureKey]=quickChecks[set][at];
+  const [,id,,lines,test,page]=solutions[pid].find(q=>q[0]===part);
+  const linkAt=(s,n,c)=>`<a href="#quick/${s}/${n}" class="go">${c}${arrow}</a>`;
+  const last=at===quickChecks[set].length-1;
+  main.innerHTML=`<section class="narrow focus quick">
+   ${back('#map','找题型')}
+   <h1>你会先做哪一步？</h1>
+   <div class="lineup" aria-label="选择问题">${quickChecks[set].map((_,n)=>`<a href="#quick/${set}/${n}" ${n===at?'aria-current="step"':''}>${n+1}</a>`).join('')}</div>
+   <article class="example">
+    <div class="tag"><b>真题简述</b>${nameOf(pid)} · 第${number(part)}题${part.replace(/^\d+/,'')}${pdf(pid,page)}</div>
+    <p>${math(question)}</p>${pictureKey?figure(pictureKey,false):''}
+    <details class="reveal hint"><summary>只看第一步</summary><p>${math(hint)}</p></details>
+    <details class="reveal solution"><summary>对照完整解法</summary>
+     ${figure(pid+'/'+part,true)}${work(lines)}${proof('易错',trap)}${proof('检查',test)}
+     <a class="go" href="${byId(id)}">复习 · ${topicAt(id).name}${arrow}</a>
+    </details>
+   </article>
+   <div class="pager">${linkAt(1-set,at,'换一道同类题')}${last?(set?'<a class="go" href="#mind">回到导图</a>':linkAt(1,0,'再看一组')):linkAt(set,at+1,'下一题')}</div>
+   <p class="note">先口头列式。会了就跳过。卡住时先看一步，再换一道试试。</p>
+  </section>`;
+}
+
+
 function group(i) {
   const g=groups[i];
   main.dataset.view='all';
@@ -389,7 +414,8 @@ function render(){
   resizeMap=null;
   const section = route==='paper'?'papers':['papers','mind'].includes(route) ? route : 'map';
   nav.forEach(a=>a.hash==='#'+section ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
-  if(route==='paper' && Object.hasOwn(solutions,i)) paper(i,j,via);
+  if(route==='quick' && /^[01]$/.test(i) && /^[0-5]$/.test(j)) quick(+i,+j);
+  else if(route==='paper' && Object.hasOwn(solutions,i)) paper(i,j,via);
   else if(route==='method' && /^\d+$/.test(i) && methods[i]) method(i);
   else if(route==='papers' && Object.hasOwn(solutions,i)) paper(i);
   else if(route==='papers') library(i);

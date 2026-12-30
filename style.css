@@ -298,3 +298,11 @@ summary{cursor:pointer}
 .plan{padding:16px 20px;background:#e6efff;color:#194878;margin:0 0 18px;border-radius:18px;font-size:17px;line-height:1.6}
 .plan p{font-size:16px;margin-top:4px}
 @media(max-width:390px){.plan{padding:13px 15px;font-size:16px}.plan p{font-size:15px}}
+.challenge{display:inline-flex;align-items:center;gap:4px;min-height:48px;color:var(--blue);font-size:17px;font-weight:650;margin:17px auto 0}
+.challenge:hover{text-decoration:underline;text-underline-offset:4px}
+.challenge svg{width:18px}
+.lineup{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:0 0 18px}
+.lineup a{min-height:44px;display:grid;place-items:center;background:white;color:var(--blue);border-radius:13px;box-shadow:var(--shadow);font-size:17px;font-weight:700;border:1px solid var(--line)}
+.lineup a[aria-current]{color:white;background:var(--blue)}
+.quick .hint p{color:#15478c;background:#eaf3ff;padding:12px;border-radius:15px;margin:0 0 16px}
+@media(max-width:720px){.lineup{gap:6px}.challenge{margin-top:10px;font-size:16px}.home{padding-top:24px}.tile{min-height:131px}.tile .sketch{height:51px}.switch{margin-bottom:16px}}
