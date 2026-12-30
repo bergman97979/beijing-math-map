@@ -54,12 +54,50 @@ const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const back = (url,text) => `<a class="back" href="${url}">${arrow}${esc(text)}</a>`;
 const link = (href,body) => `<a class="row" href="${href}">${body}${arrow}</a>`;
 const rows = arr => `<div class="rows">${arr.join('')}</div>`;
-const tidy = s => s.normalize("NFKC").toLowerCase().replace(/[\s、，。？?！!（）()“”‘’：:的与]/g,'');
+const tidy = s => s.normalize("NFKC").toLowerCase().replace(/(\d)[:：](?=\d|x)/g,'$1∶').replace(/x[:：](?=\d)/g,'x∶').replace(/[\s、，。？?！!（）()“”‘’：:的与]/g,'');
+function guideForSearch(name,key){
+  if(name==='按比分配'&&/[一二三四五六七八九十0-9]比[一二三四五六七八九十0-9]|昼夜|白天.{0,3}黑夜/.test(key))return true;
+  if(name==='找规律'&&/第[一二三四五六七八九十0-9n]+[个幅排组行项]/.test(key))return true;
+  if(name==='增加或减少后的量'&&/退票|手续费|票.{0,4}退|退.{0,4}票|赚.*赔|盈亏/.test(key))return true;
+  if(name==='切开和拼起来'&&/圆柱.*[切锯截拼]|拼.*(体积|面[积变])|[切锯截].*(圆柱|几段|两半|两段)/.test(key))return true;
+  if(name==='容积和水深'&&/盒子.*(多大|装|至少)|装.{0,6}盒子|能装下/.test(key))return true;
+  if(name==='奇偶、质数和整除'&&/珠子|算盘|拨珠|计数器/.test(key)&&/倍数|整除|奇偶/.test(key))return true;
+  if(name==='剪拼和阴影面积'&&/斜线|阴影|涂色部分面积/.test(key))return true;
+  if(name==='比较大小'&&/哪个最大|哪个最小|哪个更大|哪个更小/.test(key))return true;
+  if(name==='多百分之几、少百分之几'&&/(提高|降低|多|少|增[长加]|减少|下降)(了|约)?百分之几/.test(key))return true;
+  if(name==='估算和选单位'&&/一张纸|纸.{0,3}厚|毫米尺|页数.*厚/.test(key))return true;
+  if(name==='推理、列举和反例'&&/反例|一定.*吗|是不是一定|越大.{0,10}越大/.test(key))return true;
+  if(name==='平均数'&&/人均|平均每人|平均每天|均值/.test(key))return true;
+  if(name==='增加或减少后的量'&&/[一二三四五六七八九十0-9]成|现价比|增长前|减少前|原价比/.test(key))return true;
+  if(name==='解方程'&&/倍.{0,4}(加|减|多|少).{0,5}(等于|是)|求[xyz]|几倍等于/.test(key))return true;
+  if(name==='正比例和反比例'&&/匀速|影长|影子|漏.{0,4}(多少|几|沙|分钟)|每月.{0,4}(相同|一样)/.test(key))return true;
+  if(name==='正数和负数'&&/相反数|负号|零下|负分数/.test(key))return true;
+  if(name==='分数、小数和百分数互化'&&/分数/.test(key)&&/百分数|小数|化成比|写成比/.test(key)&&!/乘|减|加|除以/.test(key))return true;
+  if(name==='小数计算' && /数位|百分位|十分位|千分位|数字|计数单位/.test(key) && /小数|涂色|[0-9]\.[0-9]/.test(key))return true;
+  if(name==='求角的度数' && /底角|顶角|角度|几度|求角|多少度/.test(key))return true;
+  if(name==='选统计图' && /选图|哪种图|什么图|选哪种统计图|哪种统计图/.test(key))return true;
+  if(name==='找规律' && /规律|发现|探究|每次多|下一幅/.test(key) && /表|图|数|圆|几|哪些|接着/.test(key))return true;
+  return false;
+}
 const broadWords = new Set('面积 时间 单位 几个 长度 多少 大小 关系 加减 乘除 比值 数量 总数'.split(' '));
 function rankTopic(t,group,key){
   const name=tidy(t.name), words=[...new Set(t.keys.split(' ').map(tidy))];
   if(!key) return -1;
+  // Use the operations a child actually typed, including common keyboard symbols.
+  if(/[0-9]/.test(key)){
+    if(/[∶]/.test(key)&&/[0-9x]∶[0-9x]/.test(key)&&t.name==='化简比和解比例')return key.length<=9?0:5.04;
+    const arithmetic=/^[\d.√×+÷/·=\-*x%−π²³^]+$/i.test(key);
+    if(/[a-z]/.test(key) && /[=∶]/.test(key) && t.name==='解方程' && !/[∶]/.test(key))return .1;
+    if(/\d[a-z]|[a-z][+×−]/.test(key) && !key.includes('=') && t.name==='用字母写算式' && !arithmetic)return .2;
+    if(/\d+÷\d+/.test(key) && !arithmetic && /问题|意思|意义|解答/.test(key) && t.name.includes('每份多少'))return .3;
+    if(arithmetic){
+      const count=(key.match(/[+×−÷*\-]/g)||[]).length;
+      const type=count>=2?'混合运算和简算':key.includes('/')?'分数计算':key.includes('.')?'小数计算':'整数口算和竖式';
+      if(t.name===type)return 0;
+    }
+  }
   if(name===key) return 0;
+  if(guideForSearch(t.name,key))return 5.003;
   if(words.includes(key)) return name.includes(key)?0.5:1;
   if(name.includes(key)) return 2;
   if(words.some(w=>w.includes(key))) return 3;
@@ -76,41 +114,99 @@ function rankTopic(t,group,key){
 }
 const target = (i,j) => `#topic/${i}/${j}`;
 
+
+const math=s=>esc(s).replace(/(\d+)\/(\d+)/g,(_,a,b)=>`<span class="frac" aria-label="${b}分之${a}"><span>${a}</span><span>${b}</span></span>`);
+const number=n=>parseInt(n.split('.').pop(),10);
+const topicAt=id=>{const [i,j]=id.split('.');return groups[i].topics[j]};
+const byId=id=>'#topic/'+id.replace('.','/');
+const pathTo=(id,i)=>id.includes('/')?'#paper/'+id+'/via-'+i:byId(id)+'/via-'+i;
+const nameOf=pid=>papers[pid].year+' 年'+papers[pid].district;
+const pdf=(pid,page,label='原卷')=>`<a class="pdf" href="${esc(papers[pid].url)}${page?'#page='+page:''}" target="_blank" rel="noopener">${esc(label)}${external}</a>`;
+const labelOf=x=>x.no.replace(/^([一二三四五六七八九十]+)\.(\d+)/,'$1 · 第$2题');
+const proof=(title,text)=>`<div class="check"><b>${title}</b><span>${math(text)}</span></div>`;
+const work=lines=>`<ol class="work">${lines.map(s=>`<li>${math(s)}</li>`).join('')}</ol>`;
+const entry=(i,j,from='')=>link(target(i,j)+from,`<span>${esc(groups[i].topics[j].name)}<small>${esc(firstMoves[i][j])}</small></span>`);
 function home() {
   main.innerHTML = `<section class="home">
-    <h1>这道题<span>考什么</span>？</h1>
-    <div class="search">${lens}<input id="q" type="search" placeholder="搜关键词，比如打折、圆柱" aria-label="搜题型关键词" autocomplete="off"></div>
+    <h1>这道题<span>先做什么</span>？</h1>
+    <div class="search">${lens}<input id="q" type="search" placeholder="搜打折、圆柱或昌平2025第28题" aria-label="搜题型关键词" autocomplete="off"></div>
     <div id="results"></div>
   </section>`;
   const results = document.querySelector('#results');
   const input = document.querySelector('#q');
-  const tiles = groups.map((g,i) => `<a class="tile t${i}" href="#group/${i}">
-    ${picture(i)}<strong>${g.name}</strong><small>${g.hint}</small></a>`).join('');
   function filter(){
-    const q = input.value.trim(), key = tidy(q);
-    history.replaceState(null,'',key ? '#search/'+encodeURIComponent(q) : '#map');
-    if(!key) { results.innerHTML=`<div class="tiles">${tiles}</div>`; return; }
+    const q=input.value.trim(),key=tidy(q);
+    const where=key ? '#search/'+encodeURIComponent(q) : '#map';
+    if(location.hash!==where) history.replaceState(null,'',where);
+    if(!key){
+      const all=main.dataset.view==='all';
+      results.innerHTML=`<div class="switch"><button aria-pressed="${!all}">一招解多题</button><button aria-pressed="${all}">全部题型</button></div>
+      <div class="tiles">${(all?groups:methods).map((t,i)=>`<a class="tile t${all?i:[1,5,2,0,4,3][i]}" href="#${all?'group':'method'}/${i}">
+      ${all?picture(i):sketch(i)}<strong>${esc(t.name||t.title)}</strong><small>${esc(t.hint)}</small></a>`).join('')}</div>`;
+      results.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{main.dataset.view=i?'all':'short';filter();results.querySelectorAll('button')[i].focus({preventScroll:true})});
+      return;
+    }
     const hits = [];
+    // A paper and number can bypass a topic search.
+    const area=paperOrder.filter(pid=>key.includes(papers[pid].district));
+    const yr=key.match(/20[12]\d/)?.[0];
+    const request=key.replace(/20[12]\d年?/g,'').match(/(?:第)?(\d{1,2})(?:题|$)/)?.[1];
+    const direct=area.filter(pid=>!yr||String(papers[pid].year)===yr).map(pid=>{
+      const part=solutions[pid].find(q=>number(q[0])===+request);
+      const head=nameOf(pid);
+      if(part)return link('#paper/'+pid+'/'+Number(request),`<span>${head} · 第${Number(request)}题<small>${esc(plans[pid+'/'+Number(request)]?.[0]||part[2])}</small></span>`);
+      return request?'':link('#paper/'+pid,head+' · '+stamp(pid));
+    }).filter(Boolean);
+    if(direct.length){results.innerHTML=rows(direct);return}
+    if(!area.length && yr && /^20[12]\d年?$/.test(key)){
+      results.innerHTML=rows(paperOrder.filter(pid=>String(papers[pid].year)===yr).map(pid=>link('#paper/'+pid,nameOf(pid)+' · '+stamp(pid))).concat(link('#papers','看全部原卷')));return
+    }
+    const place=Object.keys(papers).find(pid=>key.includes(papers[pid].district)&&(!yr||String(papers[pid].year)===yr));
+    if(place&&request){
+      results.innerHTML=rows([`<a class="row" href="${esc(papers[place].url)}" target="_blank" rel="noopener">${nameOf(place)} · 这道题暂未收录解法，查看原卷${external}</a>`]);return
+    }
+    if(place&&!area.length){results.innerHTML=rows([link('#papers/'+place,nameOf(place)+' · 原卷')]);return}
     groups.forEach((g,i) => g.topics.forEach((t,j) => {
       const rank=rankTopic(t,g.name,key);
-      if(rank<0) return;
-      hits.push({rank,html:link(target(i,j)+'/'+encodeURIComponent(q),esc(t.name))});
+      if(rank>=0) hits.push({rank,i,j});
     }));
-    results.innerHTML = hits.length ? rows(hits.sort((a,b)=>a.rank-b.rank).filter(h=>hits[0].rank>=5 || h.rank<5).map(h=>h.html))
-      : '<p role="status">没找到，试试更短的词。</p><a class="back" href="#map">看全部题型</a>';
+    const order=hits.sort((a,b)=>a.rank-b.rank).filter(h=>hits[0].rank>=5 || h.rank<5);
+    const items=order.map(({i,j})=>entry(i,j,'/'+encodeURIComponent(q)));
+    results.innerHTML = items.length ? rows(items.slice(0,5))+(items.length>5?`<details class="more"><summary>更多相关题型</summary>${rows(items.slice(5))}</details>`:'')
+      : '<p role="status">试试更短的词，比如“水深”或“路程”。</p><a class="back" href="#mind">从导图里找</a>';
   }
   try { if(location.hash.startsWith('#search/')) input.value=decodeURIComponent(location.hash.slice(8)); } catch {}
   input.oninput=filter;
   input.onkeydown=e=>{if(e.key==='Enter' && !e.isComposing) results.querySelector('.row')?.click()};
   filter();
 }
-
 function group(i) {
   const g=groups[i];
+  main.dataset.view='all';
   main.innerHTML=`<section class="narrow t${i}">
     ${back('#map','全部题型')}
     <h1>${picture(i)}${g.name}</h1>
-    ${rows(g.topics.map((t,j)=>link(target(i,j),esc(t.name))))}
+    ${rows(g.topics.map((t,j)=>entry(i,j)))}
+  </section>`;
+}
+function method(i) {
+  const t=methods[i];
+  main.dataset.view='short';
+  main.innerHTML=`<section class="narrow focus t${[1,5,2,0,4,3][i]}">
+    ${back('#map','一招解多题')}
+    <h1>${sketch(i)}${t.title}</h1>
+    <div class="rule"><div>${t.cue}</div><strong>${t.rule}</strong></div>
+    <h2>先口头列式，再揭开答案</h2>
+    ${t.cases.map(([tag,q,a,id],n)=>{
+      const x=lessons[id], [pid,no]=x?[x.paper,x.no]:id.split('/');
+      return `<article class="example">
+        <div class="tag"><b>${tag}</b>${nameOf(pid)} · 第${number(no)}题</div>
+        <p>${math(q)}</p>
+        <details class="reveal"><summary>看算式</summary>
+          <p class="equation">${math(a)}</p>
+          <a class="go" href="${pathTo(id,i)}">看完整解法${arrow}</a>
+        </details></article>`}).join('')}
+    ${proof('检查',t.check)}
   </section>`;
 }
 
@@ -136,10 +232,10 @@ function mindMap(i) {
     branches[i].map(([name,ids],n)=>`
       <div class="arm">
         <h2 id="hub${n}" class="hub" data-from="center">${name}</h2>
-        <div class="twig">${ids.map(j=>`<a class="bud" data-from="hub${n}" href="#mind/${i}/${j}">${esc(group.topics[j].name)}${arrow}</a>`).join('')}</div>
+        <div class="twig">${ids.map(j=>`<a class="bud" data-from="hub${n}" href="#mind/${i}/${j}"><span>${esc(group.topics[j].name)}<small>${esc(firstMoves[i][j])}</small></span>${arrow}</a>`).join('')}</div>
       </div>`).join('');
   main.innerHTML=`<section class="mind ${overview?'overview':'branch t'+i}">
-    ${overview ? '<p class="prompt">点一个分支，看看有哪些题型</p>' : back('#mind','总图')}
+    ${overview ? '<p class="prompt">点一个分支，看每种题先做什么</p>' : back('#mind','总图')}
     <div class="diagram">
       <svg class="wires" aria-hidden="true"></svg>
       <h1 id="center">${overview?'<img src="icon.svg" alt="">':picture(i)}${center}</h1>
@@ -188,50 +284,97 @@ function mindMap(i) {
 let resizeMap;
 
 
-function topic(i,j,query,fromMind=false) {
-  const g=groups[i], t=g.topics[j], p=papers[t.paper];
+
+function topic(i,j,query,fromMind=false,via) {
+  const g=groups[i],t=g.topics[j],id=i+'.'+j,x=lessons[id];
   const key=query ? tidy(decodeURIComponent(query)) : '';
   const showMore=key && t.extra && [t.extra,...t.detail].some(s=>
     tidy(s).includes(key) || key.includes(tidy(s)) ||
-    t.keys.split(' ').some(w=>w.length>=2 && key.includes(w) && s.includes(w))
-  );
-  const label=t.number.includes('（') ? '第'+t.number.replace('（','题（') : t.number.includes('、') ? '第'+t.number.replace('、','大题第')+'小题' : '第'+t.number.replace(/[①②③④]$/, '')+'题'+(t.number.match(/[①②③④]$/)?.[0]||'');
-  main.innerHTML=`<section class="narrow t${i}">
-    ${fromMind ? back('#mind/'+i,g.name+'导图') : query ? back('#search/'+query,'搜索结果') : back('#group/'+i,g.name)}
+    t.keys.split(' ').some(w=>w.length>=2 && key.includes(w) && s.includes(w)));
+  const also=Object.entries(solutions).flatMap(([pid,qs])=>[...new Set(qs.filter(q=>q[1]===id).map(q=>number(q[0])))].map(no=>({pid,no,title:qs.find(q=>number(q[0])===no&&q[1]===id)[2]})));
+  const current=also.find(z=>z.pid===x.paper&&z.no===number(x.no));
+  const others=also.filter(z=>z!==current);
+  const from=via?back('#method/'+via,methods[via].title):fromMind?back('#mind/'+i,g.name+'导图'):query?back('#search/'+query,'搜索结果'):back('#group/'+i,g.name);
+  const prompt=figure(id,false),answer=figure(id,true);
+  const guide=guideFor(id,key);
+  const general=`<div class="method">${t.lines.map(line=>`<p>${math(line)}</p>`).join('')}
+      ${t.extra?`<h3>${esc(t.extra)}</h3>${t.detail.map(s=>`<p>${math(s)}</p>`).join('')}`:''}
+      ${proof('检查',t.check)}</div>`;
+  main.innerHTML=`<section class="narrow focus t${i}">
+    ${from}
     <h1>${esc(t.name)}</h1>
-    <div class="method">${t.lines.map(line=>`<p>${esc(line)}</p>`).join('')}
-      ${t.extra ? `<details class="more" ${showMore?"open":""}><summary>${esc(t.extra)}</summary>${t.detail.map(s=>`<p>${esc(s)}</p>`).join('')}</details>` : ''}
-      <div class="check"><b>检查</b><span>${esc(t.check)}</span></div>
-    </div>
-    <a class="source" href="${esc(p.url)}#page=${t.page}" target="_blank" rel="noopener">
-      <b>看原题 ${external}</b><span>${p.year} 年${p.district} · ${label}</span>
-    </a></section>`;
+    <div class="rule"><div>${esc(guide?guide[0]:x.cue.replace(/。$/,''))}</div><strong>${math(guide?guide[1]:x.first)}</strong></div>
+    ${guide||query?`<details class="more sheet" ${showMore?'open':''}><summary>看这类题的解法</summary>${general}</details>`:''}
+    <article class="example lesson">
+      <div class="tag"><b>真题简述</b>${nameOf(x.paper)} · ${labelOf(x)}${pdf(x.paper,x.page)}</div>
+      <p>${math(x.ask)}</p>${prompt}
+      <details class="reveal"><summary>看分步解法</summary>
+        ${answer}${work(x.work)}
+        ${proof('验算',x.verify)}${proof('易错',x.trap)}
+        ${current?`<a class="go" href="#paper/${x.paper}/${current.no}">放回试卷看${arrow}</a>`:''}
+      </details>
+    </article>
+    ${query||guide?'':`<details class="more sheet"><summary>换一种问法怎么算？</summary>${general}</details>`}
+    ${others.length?`<details class="more sheet"><summary>同类真题</summary>${rows(others.map(z=>link('#paper/'+z.pid+'/'+z.no,`<span>${esc(z.title)}<small>${nameOf(z.pid)} · 第${z.no}题</small></span>`)))}</details>`:''}
+  </section>`;
 }
 
+const paperOrder=['cp2025','ft2025','cp2026','sy2026','fs2026','fs2025'];
+const stamp=pid=>pid==='cp2025'?'第 1–28 题':'全卷解法';
 function library(id) {
-  const all=Object.values(papers).sort((a,b)=>b.year-a.year || a.district.localeCompare(b.district,'zh'));
-  const districts=[...new Set(all.map(p=>p.district))].sort((a,b)=>a.localeCompare(b,'zh'));
-  const years=[...new Set(all.map(p=>p.year))];
+  const all=Object.keys(papers).sort((a,b)=>papers[b].year-papers[a].year || papers[a].district.localeCompare(papers[b].district,'zh'));
+  const districts=[...new Set(all.map(pid=>papers[pid].district))].sort((a,b)=>a.localeCompare(b,'zh'));
+  const years=[...new Set(all.map(pid=>papers[pid].year))];
   const options=arr=>arr.map(v=>`<option>${v}</option>`).join('');
-  main.innerHTML=`<section class="narrow library"><h1>北京六年级数学真题</h1>
+  main.innerHTML=`<section class="narrow library focus"><h1>北京六年级数学真题</h1>
     <div class="filters">
       <select aria-label="选择地区"><option value="">全部地区</option>${options(districts)}</select>
       <select aria-label="选择年份"><option value="">全部年份</option>${options(years)}</select>
     </div><div id="list"></div></section>`;
   const [district,year]=main.querySelectorAll('select');
-  const pick=papers[id];
+  const pick=Object.hasOwn(papers,id)&&papers[id];
   if(pick){district.value=pick.district;year.value=String(pick.year)}
   function show(){
-    const matches=all.filter(p=>(!district.value || district.value===p.district)&&(!year.value || year.value===String(p.year)));
-    document.querySelector('#list').innerHTML=matches.length ? rows(matches.map(p=>
-      `<a class="row paper" href="${esc(p.url)}" target="_blank" rel="noopener"><b>${p.district}</b>
-        <span>${p.year} 年${p.kind}</span>${external}</a>`))
+    const matches=all.filter(pid=>(!district.value || district.value===papers[pid].district)&&(!year.value || year.value===String(papers[pid].year)));
+    const guided=paperOrder.filter(pid=>matches.includes(pid));
+    const plain=matches.filter(pid=>!solutions[pid]);
+    const title=pid=>`<b>${papers[pid].district}</b><span>${papers[pid].year} 年${papers[pid].kind}</span>`;
+    document.querySelector('#list').innerHTML=matches.length ?
+     (guided.length?'<h2>按题号看解法</h2>'+rows(guided.map(pid=>`<div class="dual"><a class="paper" href="#paper/${pid}">${title(pid)}<small>${stamp(pid)}${arrow}</small></a>${pdf(pid)}</div>`)):'')+
+     (plain.length?'<h2>更多原卷</h2>'+rows(plain.map(pid=>`<a class="row paper" href="${esc(papers[pid].url)}" target="_blank" rel="noopener">${title(pid)}${external}</a>`)):'')
       :'<p role="status">这一年还没找到这一区的整卷。</p><button type="button">看全部真题</button>';
     const reset=main.querySelector('button');
     if(reset) reset.onclick=()=>{year.value=district.value='';show()};
   }
-  district.onchange=year.onchange=show;
-  show();
+  district.onchange=year.onchange=show;show();
+}
+function paper(pid,which,via) {
+  const qs=solutions[pid], nums=[...new Set(qs.map(q=>number(q[0])))];
+  const no=nums.includes(+which)?+which:null;
+  const subset=qs.filter(q=>number(q[0])===no);
+  const url='#paper/'+pid;
+  const plan=plans[pid+'/'+no];
+  const choose=`<div class="numbers">${nums.map(n=>`<a href="${url}/${n}" aria-label="第${n}题" ${no===n?'aria-current="true"':''}>${n}</a>`).join('')}</div>`;
+  const jump=(n,label)=>nums.includes(n)?`<a class="go" href="${url}/${n}">${label}</a>`:'<span></span>';
+  main.innerHTML=`<section class="narrow focus exam">
+    ${via?back('#method/'+via,methods[via].title):back(no?url:'#papers',no?nameOf(pid)+' · 换题号':'全部真题')}
+    ${no?`<h1>第 ${no} 题${pdf(pid,subset[0][5],'原卷第 '+subset[0][5]+' 页')}</h1>
+      ${plan?`<div class="plan"><b>${plan[1]}</b><p>${plan[2]}</p></div>`:''}
+      ${subset.map(([part,id,title,lines,test])=>`<article class="example">
+        <h2>${subset.length>1?part.replace(/^\d+/,'')+' ':''}${esc(title)}</h2>
+        ${figure(pid+'/'+part,true)}
+        ${work(lines)}${proof('检查',test)}
+        <a class="go" href="${byId(id)}">${esc(topicAt(id).name)}${arrow}</a></article>`).join('')}
+      <div class="pager">${jump(no-1,'‹ 上一题')}<a class="go" href="${url}">选题号</a>${jump(no+1,'下一题 ›')}</div>`:
+      `<h1>${nameOf(pid)}${pdf(pid,1,'打开原卷')}</h1>
+      <h2>选题号看参考解法</h2>${choose}
+      <h2>直接看大题</h2>
+      ${rows(nums.filter(n=>n>=({ft2025:27,cp2025:23,fs2025:21,cp2026:23,sy2026:25,fs2026:22})[pid]).map(n=>{
+       const parts=qs.filter(q=>number(q[0])===n);
+       return link(url+'/'+n,`<span>${n}　${esc(plans[pid+'/'+n]?.[0]||parts[0][2])}${parts.length>1?`<small>${parts.length} 个小问</small>`:''}</span>`)
+      }))}`}
+    <p class="note">${pid==='cp2025'?'收录第 1–28 题。':''}解法供参考。作图和开放题可以有其他正确答法。</p>
+  </section>`;
 }
 
 function encodeURIComponentSafe(s) {
@@ -240,19 +383,24 @@ function encodeURIComponentSafe(s) {
 
 function render(){
   const [route,i,j,raw]=location.hash.slice(1).split('/');
-  const q = raw && encodeURIComponentSafe(raw);
+  const via=/^via-[0-5]$/.test(raw)?raw.at(-1):null;
+  const q=via?null:raw && encodeURIComponentSafe(raw);
   resizeMap?.disconnect();
   resizeMap=null;
-  const section = ['papers','mind'].includes(route) ? route : 'map';
+  const section = route==='paper'?'papers':['papers','mind'].includes(route) ? route : 'map';
   nav.forEach(a=>a.hash==='#'+section ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
-  if(route==='papers') library(i);
+  if(route==='paper' && Object.hasOwn(solutions,i)) paper(i,j,via);
+  else if(route==='method' && /^\d+$/.test(i) && methods[i]) method(i);
+  else if(route==='papers' && Object.hasOwn(solutions,i)) paper(i);
+  else if(route==='papers') library(i);
+  else if(route==='steps' && /^([a-z]{2}20\d\d)-\d+$/.test(i) && solutions[i.split('-')[0]]) paper(...i.split('-'));
   else if(route==='mind'){
     const validGroup=/^[0-9]$/.test(i) && groups[i];
     if(validGroup && /^\d+$/.test(j) && groups[i].topics[j]) topic(i,j,null,true);
     else mindMap(validGroup ? i : undefined);
   }
   else if(route==='group' && /^\d+$/.test(i) && groups[i]) group(i);
-  else if(route==='topic' && /^\d+$/.test(i) && /^\d+$/.test(j) && groups[i]?.topics[j]) topic(i,j,q);
+  else if(route==='topic' && /^\d+$/.test(i) && /^\d+$/.test(j) && groups[i]?.topics[j]) topic(i,j,q,false,via);
   else home();
   document.title=main.querySelector('h1').textContent.trim()+' · 开卷数学';
   window.scrollTo(0,0);

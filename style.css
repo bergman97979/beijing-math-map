@@ -183,3 +183,118 @@ select{flex:1;min-width:0;min-height:48px}
   .branch .arm{padding-left:26px;gap:6%}
   .branch .bud{padding:8px}
 }
+
+/* Worked examples */
+.home{padding-top:clamp(28px,5.6vh,60px)}
+.search{margin-bottom:23px}
+.switch{display:flex;gap:3px;padding:4px;background:#e8eef9;border-radius:16px;margin:0 auto 22px;width:fit-content}
+.switch button{font-size:16px;border:0;background:none;color:#495d7e;padding:9px 22px;border-radius:13px}
+.switch button[aria-pressed=true]{background:white;box-shadow:0 2px 4px #294f8221;color:#1e54b7}
+.tile{min-height:170px;padding:15px 5px 21px}
+.sketch{height:70px;width:96px}
+.tile strong{margin-top:6px}
+.row small,.bud small{display:block;font-size:15px;font-weight:500;margin-top:3px;line-height:1.5}
+.branch .bud{text-wrap:initial;padding:8px 15px}
+.branch .arm{gap:9%;grid-template-columns:29% 1fr}
+.branch .twig{gap:7px}
+.focus{max-width:670px}
+.focus .sketch{width:72px;height:54px}
+.focus h1{font-size:30px;letter-spacing:0;margin-bottom:18px}
+.focus h2{font-size:19px;line-height:1.55;margin:26px 0 12px}
+.rule{border-radius:20px;background:var(--tint);padding:19px 24px;font-size:17px;line-height:1.65}
+.rule strong{display:block;font-size:21px;margin-top:4px}
+.example{background:white;border:1px solid var(--line);border-radius:21px;box-shadow:var(--shadow);padding:21px 25px 0;margin-bottom:18px;font-size:19px;line-height:1.75}
+.lesson{margin-top:20px}
+.tag,.go,.pdf,.exam h1,.dual,.dual small,.dual .paper,.pager,.reveal summary{display:flex;align-items:center}
+.tag{gap:10px;font-size:15px;color:var(--muted);flex-wrap:wrap;line-height:1.4}
+.tag b{color:var(--ink);background:var(--tint);border-radius:8px;padding:4px 9px}
+.pdf,.go{font-size:16px;color:var(--blue);font-weight:650;gap:4px;min-height:44px;width:fit-content}
+.pdf{margin-left:auto}
+.go svg,.pdf svg,.dual svg{width:17px;height:17px}
+.example p{margin:10px 0 15px;text-wrap:pretty}
+.reveal{border-top:1px solid var(--line)}
+summary{cursor:pointer}
+.reveal summary{justify-content:space-between;min-height:55px;color:var(--blue);font-weight:650;font-size:17px;list-style:none}
+.reveal summary::-webkit-details-marker{display:none}
+.reveal summary:after{content:'＋';font-size:22px;font-weight:500}
+.reveal[open] summary:after{content:'−'}
+.reveal[open] summary{color:var(--muted)}
+.example .equation{font-weight:650;margin:2px 0 10px}
+.example .go{border-top:1px solid var(--line);width:100%;min-height:55px;justify-content:space-between}
+.plot{height:auto;width:100%;max-width:390px;margin:8px auto 20px;stroke-width:1.65;overflow:visible}
+.work{padding:0;list-style:none;counter-reset:step;margin:0 0 12px}
+.work li{position:relative;padding:8px 0 8px 39px;counter-increment:step;overflow-wrap:anywhere}
+.work li:before{content:counter(step);position:absolute;top:11px;left:0;width:26px;line-height:26px;background:#e9f1ff;text-align:center;color:#2658aa;font-weight:700;font-size:15px;border-radius:50%}
+.work li:last-child{font-weight:650}
+.check+.check{color:#884119}
+.check+.check b{background:#fff0d8}
+.sheet{border-top:0}
+.sheet summary{padding:13px 0}
+.sheet[open] summary{padding-bottom:12px}
+.sheet .method p{font-size:18px;padding:12px 0}
+.sheet h3{margin:0;padding-top:12px;border-top:1px solid var(--line);color:var(--blue);font-size:17px}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.18;font-size:.86em;text-align:center;margin:0 .12em}
+.frac span{padding:0 .08em}
+.frac span+span{border-top:1.4px solid currentColor}
+.dual{padding:0 18px;gap:17px}
+.dual+.dual{border-top:1px solid var(--line)}
+.dual .paper{flex:1;min-height:66px;gap:8px;flex-wrap:wrap;padding:10px 0}
+.dual b{min-width:3em;font-size:18px}
+.dual small{color:var(--blue);gap:3px;font-weight:650}
+.dual .pdf{border-left:1px solid var(--line);padding-left:15px}
+.numbers{display:grid;grid-template-columns:repeat(8,1fr);gap:9px}
+.numbers a{background:white;color:var(--blue);border-radius:13px;font-size:18px;font-weight:650;min-height:48px;border:1px solid #cddbf0;display:grid;place-items:center;box-shadow:0 2px 0 #e5edf9}
+.exam h2{margin:20px 0 14px}
+.exam .example h2{margin:0 0 14px;font-size:20px}
+.pager,.exam h1{justify-content:space-between}
+.note{margin-top:22px;color:var(--muted);font-size:14px;line-height:1.7}
+@media(hover:hover){
+  .pdf:hover,.go:hover,summary:hover,.dual .paper:hover b{text-decoration:underline;text-underline-offset:4px}
+  .numbers a:hover{background:var(--blue);color:#fff}
+}
+@media(max-width:720px){
+  .home{padding-top:30px}
+  .search{margin:20px auto}
+  .switch{margin-bottom:18px}
+  .switch button{font-size:15px;padding:9px 17px}
+  .sketch{width:77px;height:56px}
+  .tile{min-height:139px;padding:12px 4px 16px}
+  .tile small{font-size:clamp(12px,3.4vw,15px)}
+  .branch .arm{gap:6%;grid-template-columns:27% 1fr}
+  .branch .bud{padding:9px 8px 9px 12px}
+  .bud small{font-size:13px}
+  .row small{font-size:14px}
+  .focus h1{font-size:25px;margin:8px 0 16px}
+  .focus h2{font-size:17px;margin-top:21px}
+  .focus .sketch{width:54px;height:42px}
+  .rule{font-size:16px;border-radius:16px;padding:14px 16px}
+  .rule strong{font-size:18px}
+  .tag{font-size:13px;gap:6px}
+  .tag b{padding:4px 7px}
+  .example{padding:15px 16px 0;border-radius:17px;font-size:17px;margin-bottom:14px}
+  .work li{padding-left:31px}
+  .work li:before{width:22px;line-height:22px;font-size:14px}
+  .check{font-size:16px;gap:9px}
+  .check b{font-size:14px;padding:2px 6px}
+  .numbers{grid-template-columns:repeat(6,1fr);gap:7px}
+  .numbers a{min-height:44px;font-size:17px}
+  .dual{padding:0 13px;gap:5px}
+  .dual small{font-size:14px}
+  .dual .paper{display:grid;grid-template-columns:auto 1fr;gap:0 6px;min-height:70px}
+  .dual b{font-size:16px;min-width:2em}
+  .dual .paper span{font-size:14px}
+  .dual small{grid-column:1/-1}
+  .dual .pdf{font-size:14px;padding-left:9px}
+  .pdf{font-size:14px}
+  .exam .example h2{font-size:18px}
+}
+@media(max-width:365px){
+  .tag{gap:4px}
+  .tag b{padding:3px 4px}
+  .numbers{grid-template-columns:repeat(5,1fr)}
+  .tile strong{font-size:16px}
+}
+
+.plan{padding:16px 20px;background:#e6efff;color:#194878;margin:0 0 18px;border-radius:18px;font-size:17px;line-height:1.6}
+.plan p{font-size:16px;margin-top:4px}
+@media(max-width:390px){.plan{padding:13px 15px;font-size:16px}.plan p{font-size:15px}}
