@@ -217,8 +217,8 @@ summary{cursor:pointer}
 .reveal summary{justify-content:space-between;min-height:55px;color:var(--blue);font-weight:650;font-size:17px;list-style:none}
 .reveal summary::-webkit-details-marker{display:none}
 .reveal summary:after{content:'＋';font-size:22px;font-weight:500}
-.reveal[open] summary:after{content:'−'}
-.reveal[open] summary{color:var(--muted)}
+.reveal[open]>summary:after{content:'−'}
+.reveal[open]>summary{color:var(--muted)}
 .example .equation{font-weight:650;margin:2px 0 10px}
 .example .go{border-top:1px solid var(--line);width:100%;min-height:55px;justify-content:space-between}
 .plot{height:auto;width:100%;max-width:390px;margin:8px auto 20px;stroke-width:1.65;overflow:visible}
@@ -453,3 +453,63 @@ summary{cursor:pointer}
 .solve .sprig .more a{border-top:1px solid #37507820}
 .solve .sprig .more[open]{margin-bottom:12px}
 .solve .sprig .more[open]>summary{color:#194da6}
+
+/* One method stays in view. Alternatives and checks are optional. */
+.why {display:grid;gap:3px;background:#edf7f3;color:#174d46;border-left:4px solid #46a584;
+  padding:11px 15px;margin:2px 0 13px;border-radius:4px 12px 12px 4px;font-size:17px;line-height:1.55}
+.why b{font-size:18px}
+.why span{color:#345852}
+.alternative,.audit,.related {border-top:1px solid var(--line)}
+.alternative>summary,.audit>summary,.related>summary{
+  font-size:17px;display:flex;align-items:center;justify-content:space-between;color:var(--blue);
+  line-height:1.55;min-height:54px;padding:10px 0;font-weight:600;list-style:none;gap:12px}
+.alternative>summary::-webkit-details-marker,.audit>summary::-webkit-details-marker{display:none}
+.alternative>summary:after,.audit>summary:after,.related>summary:after{content:'＋';font-size:21px;font-weight:500}
+.alternative[open]>summary:after,.audit[open]>summary:after,.related[open]>summary:after{content:'−'}
+.alternative .work li:before{background:#fff2d8;color:#85471b}
+.alternative .check{color:#85471b}
+.alternative .check b{background:#fff2d8}
+.audit>summary,.reveal .audit>summary,.audit p{color:var(--muted);font-size:16px}
+.audit[open]>summary {padding-bottom:9px}
+.audit>p{margin:0 0 14px}
+.rubric{border-top:1px solid var(--line);padding:12px 0;color:#4f6076;font-size:15px;line-height:1.6}
+.rubric strong{display:block;color:var(--ink)}
+.rubric a{display:inline-flex;align-items:center;color:var(--blue);padding:7px 14px 5px 0;font-weight:600}
+.rubric svg{width:17px;height:17px;margin-left:4px}
+.lessoncase .relatives{padding-top:0}
+.relatives .related:first-child{border-top:0}
+.related small{display:block;color:var(--muted);font-size:15px;font-weight:450;margin-top:2px}
+.maphelp{margin:12px auto;text-align:center;color:var(--muted);font-size:15px}
+.smallplot{display:block;width:100%;height:auto;max-width:385px;margin:6px auto 18px;stroke-width:1.6}
+summary:focus-visible{outline:3px solid #5990ff;outline-offset:3px}
+@media(max-width:580px){
+ .why{font-size:16px;padding:10px 12px}
+ .why b{font-size:17px}
+ .maphelp{font-size:14px}
+ .rubric{font-size:14px}
+}
+.lessoncase .rule{margin-bottom:16px}
+.why b::before{content:"推荐";display:inline-block;margin-right:9px;background:#d0eee4;font-size:14px;vertical-align:2px;padding:1px 7px;border-radius:6px}
+.helper>summary{color:#16695c}
+.insert{padding:4px 0 16px;display:grid;gap:11px}
+.insert label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,46%);align-items:center;gap:10px;font-size:16px;line-height:1.4}
+.insert input{display:block;border:1px solid #adc6dc;border-radius:10px;padding:9px;width:100%;font-size:16px}
+.insert input:focus{outline:3px solid #9ac8ef}
+.insert button{padding:10px 15px;border:0;border-radius:12px;background:#146556;color:white;font-size:17px}
+.insert output:empty{display:none}
+.insert output.warn{font-size:16px;color:#884119}
+.insert output .work{margin:6px 0 0}
+.why span,.insert output,.example h2{overflow-wrap:anywhere}
+.example summary:hover{text-decoration-thickness:1px}
+.example .why b{overflow-wrap:anywhere}
+.lessoncase .example.relatives{margin-bottom:19px}
+.lessoncase .related>summary{padding:14px 0}
+
+
+.solve .sprig .pick{margin:0 0 8px}
+.solve .sprig .pick>summary{padding:12px 0;font-size:16px}
+.solve .sprig .pick p{font-size:16px;margin:4px 0 14px}
+.solve .sprig .pick p b,.solve .sprig .more .go small{display:block}
+.solve .sprig .pick p b{color:#166357;margin:0 0 3px}
+.solve .sprig .more .go small{font-size:14px;color:var(--muted);font-weight:400}
+.solve .sprig .more .go{padding:10px 0;line-height:1.45}

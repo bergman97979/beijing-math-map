@@ -1,14 +1,15 @@
 """Export the application as a single local HTML file."""
 from pathlib import Path
 import base64
+import re
 import sys
 
 root = Path(__file__).resolve().parents[1]
 def read(name):
     return (root / name).read_text(encoding='utf8')
 
-html = read('index.html').replace('?v=16', '')
-for name in ['app.js', 'data.js', 'methods.js', 'lessons.js', 'solutions.js', 'diagrams.js', 'choices.js','questions.js','guides.js']:
+html = re.sub(r'\?v=\d+', '', read('index.html'))
+for name in re.findall(r'<script src="([a-zA-Z0-9_-]+\.js)"></script>', html):
     html = html.replace(f'<script src="{name}"></script>', '<script>' + read(name) + '</script>')
 html = html.replace('<link rel="manifest" href="manifest.webmanifest">', '')
 html = html.replace('<link rel="stylesheet" href="style.css">', '<style>' + read('style.css') + '</style>')

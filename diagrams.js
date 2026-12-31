@@ -57,17 +57,18 @@ function gridFig(key,answer){
 
 
 function twoCharts(sport,full){
-  const names=sport?['篮球','足球','羽毛球','乒乓球']:['私家车','电瓶车','公交车','步行'];
-  const counts=sport?[36,30,30,24]:[72,48,24,16],rates=sport?[30,25,25,20]:[45,30,15,10];
-  const colors=['#f7b28e','#a1ceff','#bfc2f8',mint];
+  const names=sport?['篮球','足球','羽毛球','乒乓球']:['电瓶车','私家车','公交车','步行'];
+  const counts=sport?[36,30,30,24]:[48,72,24,16],rates=sport?[30,25,25,20]:[30,45,15,10];
+  const colors=sport?['#f7b28e','#a1ceff','#bfc2f8',mint]:['#a1ceff','#f7b28e','#bfc2f8',mint];
+  const missing=sport?0:1;
   let angle=-Math.PI/2;
   const pie=times(4,i=>{
     const a=angle,b=a+rates[i]*Math.PI/50;angle=b;
     const point=t=>[243+69*Math.cos(t),89+69*Math.sin(t)].join(' ');
-    return draw(`M243 89L${point(a)}A69 69 0 0 1 ${point(b)}Z`,colors[i],'#fff',1.6)+txt(243+44*Math.cos((a+b)/2),94+44*Math.sin((a+b)/2),sport&&!full&&i>1?'':!i&&!full?'?%':rates[i]+'%',!i&&full?orange:pen,13);
+    return draw(`M243 89L${point(a)}A69 69 0 0 1 ${point(b)}Z`,colors[i],'#fff',1.6)+txt(243+44*Math.cos((a+b)/2),94+44*Math.sin((a+b)/2),sport&&!full&&i>1?'':i===missing&&!full?'?%':rates[i]+'%',i===missing&&full?orange:pen,13);
   });
   const bars=times(4,i=>{
-    const x=i*38+10,h=counts[i]*110/counts[0],unknown=i===(sport?3:2);
+    const x=i*38+10,h=counts[i]*110/Math.max(...counts),unknown=i===(sport?3:2);
     return (unknown&&!full&&!sport?'':box(x,152-h,23,h,colors[i],'none',2))+txt(x+11,unknown&&!full&&!sport?140:145-h,(unknown&&!full?'?':counts[i]),unknown&&full?orange:pen,14)+txt(x+11,171,names[i],pen,12);
   });
   return svg('条形图和扇形图，同一种颜色代表同一类',218,txt(12,23,'人',pen,12)+draw('M3 33V152H155','none',pen,1.3)+bars+pie+times(4,i=>box(15+i*81,192,12,12,colors[i],'none',2)+txt(32+i*81,203,names[i],pen,13,'start')));

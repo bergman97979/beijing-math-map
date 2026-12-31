@@ -165,6 +165,293 @@ const labelOf=x=>x.no.replace(/^([一二三四五六七八九十]+)\.(\d+)/,'$1 
 const proof=(title,text)=>`<div class="check"><b>${title}</b><span>${math(text)}</span></div>`;
 const work=lines=>`<ol class="work">${lines.map(s=>`<li>${math(s)}</li>`).join('')}</ol>`;
 const entry=(i,j,from='')=>link(target(i,j)+from,`<span>${esc(groups[i].topics[j].name)}<small>${esc(firstMoves[i][j])}</small></span>`);
+// Focus on deciding between methods, without asking the child to memorize both.
+const chooseWay={
+  part:'直接给好评率，乘一次就够。只给中评和差评，就先从全部里减掉这两类。',
+  whole:'分率不好拆，直接除。看到 10% 可以想成十份里的一份，乘 10 更快。',
+  new:'想知道多了多少，分两步算。分率是几分之一，也可以直接数总份数。',
+  old:'百分数能直接算就用除法。换成简单分数时可以画份数。题目要求列方程就先设 x。',
+  rate:'问占全部的多少，直接除以总人数。手头只有差评中的比例，还要乘差评率。',
+  change:'通常先求差。人数能约成很小的比，也可以求相差的份数再除以原份数。',
+  share:'有好几样都要求，先算每份。只问锡有多重，就只化简铜和锡的比。',
+  pace:'用时相同，直接比速度。看到有人已经折返，也可以比较谁先跑过折返点。',
+  meet:'还要算多天的进度，先用公倍数分份。只问十天够不够，算两队十天各修了几分之几。',
+  catch:'每次省的钱相同，用会费除以每次省的钱。说不清哪边减哪边，就写两种总价相等。',
+  fixed:'问新的次数，先算总吨数。只问次数比，把每次运量的比反过来。',
+  unit:'知道任意一组数据，先找倍数。只接着表格填一列，可以看输入每多 1，结果多多少。',
+  eq:'题目指定列方程，先设 x。没有指定时，可以从已知结果倒着算回去。',
+  ratio:'熟悉比例就用内外项。分数容易放反时，把两边相等的部分画成同样多的份。',
+  tiers:'按段计算最容易检查。只有两档时，也可以先全按低价算，再给超出的部分补差。',
+  trade:'要列出两种总价，分别算。只问能省多少，先求全年差价再扣会费。',
+  round:'先用差额除以每分钟的量。担心要不要进一，就把相邻两个整分钟都代回去。',
+  scale:'选图上更长、更容易量准的一边。再用另一边核对，别把长和宽配错。',
+  paper:'单位不同，先换到同一单位。已经知道每厘米代表多远，就直接除。',
+  real:'问几点到，按顺序加时间。只问能否按时到，也可以从截止时刻倒推。',
+  convert:'记得进率就直接乘。小数刚好能化成几分之一，也可以把进率平均分。',
+  point:'先列后行。把读到的两个数重新标回图上，应落在原点位。',
+  move:'图形不规则，逐点移动。长方形可以先移一个角，再按原来的长宽画。',
+  turn:'有公共顶点，先转邻边。沿边走时，每次都按同一方向转，最后应回到起点。',
+  zoom:'给了边长就分别乘。长和宽都变成两倍时，还能用四块原图拼大图。',
+  compass:'印刷尺寸准确，按比例尺量。图被缩放过，就借图中已知线段来定长度。',
+  arc:'先找能当圆心的直角。两端都满足条件时，选作图空间更充足的一端即可。',
+  equal:'知道三角形的底，先求高。方格图上能凑出两倍面积的长方形，也可以沿对角线分。',
+  edge:'长宽高齐全，把三条棱的和乘 4。怕少算一条，就画上下两框和四根立柱。',
+  flat:'能看清垂直的高，用底乘高。方格里不易数底和高，先补成长方形再减去两角。',
+  circle:'知道角度，算它占整圆的几分之几。两个角恰好拼直角，就先算四分之一圆再平分。',
+  solid:'给了直径，先求半径最直接。如果已知周长，也可以用半周长乘半径求底面积。',
+  cone:'记得圆锥公式就倒推。容易漏掉 3，可以先把它换成同底、等体积的圆柱。',
+  water:'已知水面上升多少，直接算增加的一层。只给前后水深，也可分别求体积再相减。',
+  join:'先考虑两块对拼。只想用原图说明，就画出中间高度，标出高处怎样补到低处。',
+  fill:'题给占比和总人数，直接乘。只缺最后一项，用总数减去其余各项。',
+  fair:'要列各校优秀率就分别算。只要判断谁最高，还能找一个比例，把最高的学校和其余学校分开。',
+  advice:'先回应顾客最在意的事情。支持购买要说明数据，建议暂缓也要指出还缺什么信息。',
+  test:'相邻编号重复，举一处就行。也可以从第一站数到第一个对不上的位置。',
+  pattern:'能看到重复顺序，除以周期看余数。只问乘积个位，还能把相同因数两两配对。',
+  ask:'保留剪法，改问周长。也可以保留正方形边长，研究每行圆数和半径的关系。',
+  explain:'问怎么拼，写切、排、拼。问公式怎么来，还要逐一写出长、宽、高对应什么。'
+};
+
+// Recommendations are teaching choices. Point values belong to a specific paper.
+const clearFengtai='https://cdn.xschu.com/zixunzhan/17507337518222025丰台6年级数学_答案.pdf';
+function markFor(key){
+  const mark=paperMarks[key];
+  if(!mark)return '';
+  const [pid,no]=key.split('/');
+  const page=mark.match(/第 (\d+)/)?.[1]||1;
+  const url=pid==='ft2025'?clearFengtai:papers[pid].url;
+  const clean=pid==='ft2025'&&({7:2,13:3,25:5,26:5})[no];
+  const source=(text,page)=>`<a href="${esc(url)}#page=${page}" target="_blank" rel="noopener">${text}${external}</a>`;
+  return `<div class="rubric"><strong>${pid==='ft2025'?'这题怎么给分':'原卷比重'}</strong>${esc(mark)}
+    <div>${source(pid==='ft2025'?'查看评分参考':'查看原卷',page)}${clean?source('看清晰题面',clean):''}</div></div>`;
+}
+function refAt(pid,part){
+  const no=code(pid,part);
+  return pid+'/'+no+'/'+(byNumber[pid].get(no).findIndex(q=>q[0]===part)+1);
+}
+function partURL(ref,show=false){
+  const [pid,no,n]=ref.split('/');
+  return stepsByPart[ref]&&!show?partLink(ref):'#paper/'+pid+'/'+no+'/part-'+n;
+}
+function otherWays(w){
+  let html='';
+  for(let i=3;i<w.length;i+=3){
+    const label=w[i].startsWith('另一种')?w[i]:'换个方法 · '+w[i];
+    html+=`<details class="alternative"><summary>${esc(label)}</summary>
+      ${work(w[i+1])}${proof('留意',w[i+2])}</details>`;
+  }
+  return html;
+}
+function written(w,lines,key,illustration='',extra=''){
+  return `<div class="why"><b>${esc(w[0])}</b><span>${math(w[1])}</span></div>
+    ${illustration}${work(lines)}${proof('检查',w[2])}${otherWays(w)}${extra}${markFor(key)}`;
+}
+function notes(...messages){
+  return `<details class="more audit"><summary>再核对一下</summary>${[...new Set(messages)].filter(Boolean).map(m=>`<p>${math(m)}</p>`).join('')}</details>`;
+}
+function writtenPart(pid,part,lines,extra){
+  const ref=refAt(pid,part);
+  return written(ways[ref],lines,ref.slice(0,ref.lastIndexOf('/')),figure(pid+'/'+part,true),extra);
+}
+const patternIndex=patterns.map((p,i)=>({i:i+1,p}));
+const caseLinks=(id,key)=>patternIndex.filter(({p})=>p[0]===id).map(({p,i})=>
+  link('#case/'+i,`<span>${esc(p[1])}<small>${esc(p[3])}</small></span>`));
+function patternSearch(key){
+  if(key.length<2)return [];
+  return patternIndex.map(({p,i})=>{
+    const keywords=[p[1],...p[2].split(' ')].map(tidy);
+    const weight=Math.max(...keywords.map(s=>s===key?100:key.includes(s)?s.length:0));
+    return {i,p,weight};
+  }).filter(x=>x.weight).sort((a,b)=>b.weight-a.weight).slice(0,3)
+    .map(({p,i})=>link('#case/'+i,`<span>${esc(p[1])}<small>${esc(p[3])}</small></span>`));
+}
+function patternFigure(n){
+  const dot=[34,35,36,37,38];
+  const frame=(desc,d,h=105)=>`<svg class="smallplot" viewBox="0 -3 340 ${h+6}" role="img" aria-label="${desc}" fill="none" stroke="#345279" stroke-width="1.8"><g>${d}</g></svg>`;
+  const txt=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle" stroke="none" fill="#1d3961" font-size="15">${t}</text>`;
+  if(n===26)return frame('现价四份，原价多一份，共五份',
+    [0,1].map(j=>Array.from({length:4+j},(_,i)=>`<rect x="${63+51*i}" y="${11+j*49}" width="51" height="30" fill="${i===4?'#ffd690':'#d2e7ff'}"/>`).join('')+txt(31,32+49*j,j?'原价':'现价')+(j?txt(293,81,'多 1 份'):txt(293,32,'共 4 份'))).join(''));
+  if(n===10)return frame('第一个正方形四根，以后每次多三根',`<g stroke-width="4"><path d="M40 70V14H96V70ZM96 14H152V70H96M152 14H208V70H152M208 14H264V70H208"/><path stroke="#da7920" d="M264 14H320V70H264"/></g>${txt(68,97,'4 根')}${txt(292,97,'添 3 根')}`);
+  if(dot.includes(n))return twoCircles(0.33)+(n===36?twoCircles(0.67):'');
+  return '';
+}
+function twoCircles(share){
+  const x=20+300*share,r=150*share,R=150-r,H=2*Math.max(r,R)+32,y=H/2;
+  const point=(x,label)=>`<circle cx="${x}" cy="${y}" r="2.2" fill="#233b5a"/><text x="${x}" y="${y+21}" text-anchor="middle" stroke="none" fill="#163560" font-size="15">${label}</text>`;
+  return `<svg class="smallplot" viewBox="0 0 340 ${H}" role="img" aria-label="P 把 AB 分成两条直径，每个圆心都在自己的直径中点。">
+    <circle cx="${20+r}" cy="${y}" r="${r}" stroke="#3978c8" fill="#e9f3ff"/>
+    <circle cx="${320-R}" cy="${y}" r="${R}" fill="#e1f6ee" stroke="#21826c"/>
+    <path d="M20 ${y}H320" stroke="#345279"/>${point(20,'A')}${point(320,'B')}
+    ${point(x,Math.min(r,R)<7?'':'P')}${point(20+r,'')}${point(320-R,'')}</svg>`;
+}
+function exampleFor(ref,n){
+  const [pid,no,j]=ref.split('/'),[part,id,title,lines,test,page]=byNumber[pid].get(no)[j-1];
+  const w=ways[ref],stem=questions[pid+'/'+no],caseEq=n===27&&ref==='sy2025/27/1';
+  const ask=stem?(stem.length===1?stem[0]:stem[0]+' '+stem[j]):'';
+  const write=caseEq?w[7]:lines;
+  const name=caseEq?w[6]:w[0];
+  return `<details class="reveal related">
+    <summary><span>${esc(title)}<small>${esc(partName(ref))} · ${esc(name)}</small></span></summary>
+    ${ask?`<p>${math(ask)}</p>`:''}${figure(pid+'/'+part,true)}
+    ${work(write)}${proof('检查',caseEq?w[8]:w[2])}
+    <a class="go" href="${partURL(ref,true)}">看完整解法和原卷${arrow}</a></details>`;
+}
+function showPattern(n){
+  const [id,title,,cue,steps,check,refs]=patterns[n-1];
+  const t=topicAt(id);
+  const near=patternIndex.filter(({p,i})=>p[0]===id&&i!==n);
+  const extra={
+    16:['列方程','设左边最后有 x 颗，共有 N 颗，右边就有 N－x 颗。','左距离×x＝右距离×（N－x）。求出 x，再与原左边颗数比较。'],
+    25:['先求倍数','先用新数÷原数，得出新数是原数的几倍。','再减去 1，化成百分数，按题目要求保留小数。'],
+    28:['列方程','设经过 x 分钟相遇。先把两段实际路程都换成米。','甲速度×x＋乙速度×x＝总路程。合并后两边同除以速度和，再写答案。'],
+    30:['合成一步','把优惠后价格看作 1，加上税以后占 1＋税率。','（标价－直降金额）×（1＋税率）＝总费用。题目另问税额时要单列。'],
+    35:['先合并两个平方','先分别求半径 r 和 R，把共同的 π 提出来。','两圆面积和＝π×（r²＋R²）。不能把两半径相加再平方。']
+  }[n];
+  main.innerHTML=`<section class="narrow focus lessoncase t${id[0]}">
+    ${back(byId(id),t.name)}
+    <h1>${esc(title)}</h1>
+    <div class="rule"><div>第一步</div><strong>${math(cue)}</strong></div>
+    <article class="example">
+      ${patternFigure(n)}${work(steps)}${proof('检查',check)}${paperTool(n)}
+      ${extra?`<details class="alternative"><summary>换个方法 · ${extra[0]}</summary>${work(extra.slice(1))}</details>`:''}
+    </article>
+    <h2>相关真题 · 看这一步怎么写</h2>
+    <article class="example relatives">${refs.map(r=>exampleFor(r,n)).join('')}</article>
+    ${near.length?`<details class="more sheet"><summary>相关问法</summary>${rows(near.map(({p,i})=>link('#case/'+i,esc(p[1]))))}</details>`:''}
+  </section>`;
+  wireTool(n);
+}
+
+// Optional scratch work for a few easily confused questions. No defaults or saved inputs.
+const sheetInputs={
+  10:['共边正方形个数'],
+  15:['左边距离（格）','左边珠数','右边距离（格）'],
+  16:['左边距离（格）','左边珠数','右边距离（格）','右边珠数'],
+  25:['原数','现在的数'],
+  27:['原价（元）','原价比现价多的分率'],
+  28:['第一段（厘米）','第二段（厘米）','比例尺 1∶几','甲每分钟走几米','乙每分钟走几米'],
+  29:['去年产量（万吨）','增产几成'],
+  30:['标价（万元）','直降（元）','税率'],
+  31:['这一类的人数','这一类的占比'],
+  33:['抽查总人数','其中符合的人数','全校人数'],
+  34:['AB（厘米）','等分成几格','AP（厘米）'],
+  35:['AB（厘米）','AP（厘米）','题中 π 取几'],
+  36:['AB（厘米）','新的 AP（厘米）','题中 π 取几']
+};
+function paperTool(n){
+  const fields=sheetInputs[n];
+  if(!fields)return '';
+  return `<details class="alternative helper"><summary>代入题里的数</summary>
+    <form class="insert" autocomplete="off">
+    ${fields.map((label,j)=>{
+       const rate=/分率|税率|占比/.test(label);
+       return `<label>${esc(label)}<input aria-label="${esc(label)}" inputmode="${rate?'text':'decimal'}" required maxlength="16" ${rate?'placeholder="带 % 或写分数"':''}></label>`;
+    }).join('')}
+    <button>看计算过程</button><output aria-live="polite"></output></form></details>`;
+}
+function substitute(n,inputs){
+  const need=(pass,msg)=>{if(!pass)throw new Error(msg)};
+  const natural=x=>Number.isInteger(x)&&x>0;
+  const f=x=>String(+x.toFixed(10));
+  const round=x=>Math.round((x+Number.EPSILON)*1e9)/1e9;
+  const exact=(x,places=6)=>Math.abs(Number(x.toFixed(places))-x)<=Math.max(1,Math.abs(x))*Number.EPSILON*3;
+  const p=(x,d=6)=>exact(x,d)?'＝'+f(x):'≈'+Number(x.toFixed(d));
+  const atLeastZero=(n,j)=>(n===16&&[1,3].includes(j))||(n===30&&j===1)||(n===33&&j===1);
+  const clean=inputs.map(x=>x.normalize('NFKC').replace(/\s/g,'').replace('∕','/'));
+  const x=clean.map((s,j)=>{
+    const rate=/分率|税率|占比/.test(sheetInputs[n][j]);
+    const frac=/^(\d{1,6})\/([1-9]\d{0,5})$/.exec(s);
+    need(rate?frac||/^\d+(\.\d{1,5})?%$/.test(s):/^\d+(\.\d{1,5})?$/.test(s),rate?'请把分率写成分数，或在数后加 %。':'请按标出的单位填数字，最多写五位小数。');
+    const val=frac?Number(frac[1])/Number(frac[2]):rate?Number(s.slice(0,-1))/100:Number(s);
+    need(val>0||atLeastZero(n,j),'请填大于 0 的数。');
+    need(val<=10000000,'先检查小数点和单位。');
+    return val;
+  });
+  const [a,b,c,d,e]=x,[A,B,C]=clean;
+  const limit=(...xs)=>need(xs.every(z=>Math.abs(z)<1e10&&(z===0||Math.abs(z)>=1e-5)),'请检查数字、单位和小数点。');
+  if(n===10){
+    need(natural(a),'正方形个数要填正整数。');
+    return ['一排 '+a+' 个正方形，第一个用 4 根。','4＋3×（'+a+'－1）＝'+(3*a+1)+'（根）。','验算　4×'+a+'－'+(a-1)+'＝'+(3*a+1)+'（根）。'];
+  }
+  if(n===15||n===16){
+    need(x.every(Number.isInteger),'距离按格数填，珠子按颗数填，都用整数。');
+    limit(a*b,c*d||0,(b+(d||0))*c);
+    if(n===15){
+      const y=a*b/c;need(natural(y),'不能正好挂整数颗。检查支点和孔距。');
+      return [a+'×'+b+'÷'+c+'＝'+y+'（颗）。','验算　'+c+'×'+y+'＝'+a+'×'+b+'＝'+(a*b)+'。','答　右边要挂 '+y+' 颗。'];
+    }
+    const total=b+d,left=total*c/(a+c);
+    need(total>0&&Number.isInteger(left),'只移动整颗珠子无法按这些数平衡。再数一遍格数。');
+    return ['共 '+b+'＋'+d+'＝'+total+'（颗）。','平衡时左∶右＝'+c+'∶'+a+'。','左边应有 '+total+'×'+c+'÷（'+c+'＋'+a+'）＝'+left+'（颗）。',
+      left===b?'两边已经平衡，不用移。':'从'+(b>left?'左':'右')+'边向'+(b>left?'右':'左')+'边移 '+Math.max(left,b)+'－'+Math.min(left,b)+'＝'+Math.abs(left-b)+'（颗）。',
+      '验算　'+a+'×'+left+'＝'+c+'×'+(total-left)+'＝'+a*left+'。'];
+  }
+  if(n===25){
+    need(b>=a,'现在的数更小。应当求降低百分之几。');
+    const t=round((b-a)/a*100);limit(t);
+    const ans=Number(t.toFixed(1))===t?t.toFixed(1):(Math.round(round(t*10))/10).toFixed(1);
+    return ['增加量为 '+b+'－'+a+'＝'+f(b-a)+'。','（'+b+'－'+a+'）÷'+a+p(t,5)+'%。','百分号前保留一位小数，答　约提高了 '+ans+'%。'];
+  }
+  if(n===27){
+    const y=a/(1+b);limit(y);
+    const out=exact(y)?f(y):Number(y.toFixed(6));
+    return ['解　设现价为 x 元。','x＋'+B+'×x＝'+A,'（1＋'+B+'）×x＝'+A,'x＝'+A+'÷（1＋'+B+'）'+p(y),'答　现价为'+(exact(y)?'':'约')+out+' 元。',...(!exact(y)?['此处显示六位小数。题目另有精度要求时，按原式重新取舍。']:[])];
+  }
+  if(n===28){
+    const len=+(f(a+b))*c,meters=len/100,t=meters/(d+e);limit(len,t);
+    need(natural(c),'比例尺的后项按题意填正整数。');
+    return ['图上共 '+a+'＋'+b+'＝'+f(a+b)+'（厘米）。',f(a+b)+'×'+c+'＝'+f(len)+'（厘米）＝'+f(meters)+'（米）。','相遇时间为 '+f(meters)+'÷（'+d+'＋'+e+'）'+p(t)+'（分钟）。','答　两人'+(exact(t)?'':'约')+'经过 '+(exact(t)?f(t):Number(t.toFixed(6)))+' 分钟相遇。'];
+  }
+  if(n===29){
+    const y=a*(1+b/10);limit(y);
+    return [b+' 成＝'+f(b*10)+'%。',a+'×（1＋'+f(b*10)+'%）'+p(y)+'（万吨）。','答　今年产量'+(exact(y)?'为':'约为')+(exact(y)?f(y):Number(y.toFixed(6)))+' 万吨。'];
+  }
+  if(n===30){
+    const z=round(a*10000),v=round(z-b),tax=c*v,total=v+tax;
+    need(v>0,'标价用万元，直降用元。优惠后价格要大于 0。');
+    limit(z,tax,total);
+    return [a+' 万元＝'+z+' 元。','优惠后价格为 '+z+'－'+b+'＝'+v+'（元）。','购置税为 '+v+'×'+C+p(tax)+'（元）。',...(exact(tax)?[v+'＋'+f(tax)+p(total)+'（元）。']:[v+'×（1＋'+C+'）'+p(total)+'（元）。']),'答　实际要花'+(exact(total)?'':'约')+(exact(total)?f(total):Number(total.toFixed(6)))+' 元。'];
+  }
+  if(n===31){
+    const total=Math.round(a/b);limit(total);
+    need(b<=1&&natural(a)&&natural(total)&&Math.abs(a/b-total)<=Math.max(1,total)*Number.EPSILON*3,'人数要是整数，占比不能超过 100%。若图中占比是约数，请回原图核对。');
+    return [a+' 人占总人数的 '+B+'。',a+'÷'+B+'＝'+total+'（人）。','答　共调查 '+total+' 人。'];
+  }
+  if(n===33){
+    need(x.every(Number.isInteger)&&b<=a&&a<=c,'检查三个人数。符合的人数不能超过抽查总人数，抽查总人数不能超过全校人数。');
+    const y=c*b/a;limit(y);
+    return ['抽查中的占比为 '+b+'÷'+a+p(100*b/a,3)+'%。','全校按原比例估算。'+c+'×（'+b+'÷'+a+'）'+p(y,3)+'（人）。','答　估计有 '+Math.round(y)+' 人。抽查的比例可能与全校不同。'];
+  }
+  if(n===34){
+    need(natural(b)&&a>c,'格数要填正整数。AP 要小于 AB。');
+    const j=Math.round(b*c/a);need(natural(j)&&Math.abs(j-b*c/a)<Math.max(1,j)*Number.EPSILON*3,'P 没有落在整格上，请检查长度或等分数。');
+    return ['每格长 '+a+'÷'+b+p(a/b)+'（厘米）。','从 A 出发，走 '+b+'×'+c+'÷'+a+'＝'+j+'（格）标出 P。','从 B 倒数 '+(b-j)+' 格，也应到 P。'];
+  }
+  need(a>b,'P 在线段里面，AP 要小于 AB。');
+  need(c>=3&&c<3.15,'按题目给出的 π 值填写。');
+  const r=b/2,R=round((a-b)/2),area=c*(r*r+R*R);limit(area);
+  return ['PB＝'+a+'－'+b+'＝'+f(a-b)+'（厘米）。','两圆半径分别是 '+b+'÷2＝'+f(r)+'（厘米）、'+f(a-b)+'÷2＝'+f(R)+'（厘米）。',...(n===36?['按这两个半径画圆。圆心分别在 AP、PB 的中点。']:[]),
+    C+'×'+f(r)+'²＋'+C+'×'+f(R)+'²'+p(area)+'（平方厘米）。',
+    '答　两圆面积和'+(exact(area)?'是':'约为')+(exact(area)?f(area):Number(area.toFixed(6)))+' 平方厘米。',...(n===36?['两条直径若刚好互换，两项相加的顺序改变，和不变。']:[])];
+}
+function wireTool(n){
+  const f=main.querySelector('.insert');
+  if(!f)return;
+  const out=f.querySelector('output');
+  const clear=()=>{out.innerHTML='';out.className=''};
+  f.oninput=clear;
+  f.onsubmit=e=>{
+    e.preventDefault();
+    clear();
+    try{
+      const inputs=Array.from(f.querySelectorAll('input'),el=>el.value);
+      const steps=substitute(n,inputs);
+      out.innerHTML=work(steps);
+      if(n===35||n===36)out.insertAdjacentHTML('afterbegin',twoCircles(Number(inputs[1].normalize('NFKC'))/Number(inputs[0].normalize('NFKC'))));
+    }catch(err){out.textContent=err.message;out.className='warn'}
+  };
+}
+
+
 function home() {
   main.innerHTML = `<section class="home">
     <h1>这道题<span>先做什么</span>？</h1>
@@ -206,7 +493,7 @@ function home() {
       if(rank>=0) hits.push({rank,i,j});
     }));
     const order=hits.sort((a,b)=>a.rank-b.rank).filter(h=>hits[0].rank>=5 || h.rank<5);
-    const items=order.map(({i,j})=>entry(i,j,'/'+encodeURIComponent(q)));
+    const items=[...patternSearch(key),...order.map(({i,j})=>entry(i,j,'/'+encodeURIComponent(q)))];
     results.innerHTML = items.length ? rows(items.slice(0,5))+(items.length>5?`<details class="more"><summary>更多相关题型</summary>${rows(items.slice(5))}</details>`:'')
       : '<p role="status">试试更短的词，比如“水深”或“路程”。</p><a class="back" href="#mind">从导图里找</a>';
   }
@@ -229,7 +516,7 @@ function quick(set,at){
     <p>${math(question)}</p>${pictureKey?figure(pictureKey,false):''}
     <details class="reveal hint"><summary>只看第一步</summary><p>${math(hint)}</p></details>
     <details class="reveal solution"><summary>对照完整解法</summary>
-     ${figure(pid+'/'+part,true)}${work(lines)}${proof('易错',trap)}${proof('检查',test)}
+     ${writtenPart(pid,part,lines,notes(trap,test))}
      <a class="go" href="${byId(id)}">复习 · ${topicAt(id).name}${arrow}</a>
     </details>
    </article>
@@ -295,6 +582,7 @@ function mindMap(i) {
       </div>`).join('');
   main.innerHTML=`<section class="mind ${overview?'overview':'branch t'+i}">
     ${overview ? mapTabs(false) : back('#mind','总图')}
+    ${overview?'':'<p class="maphelp">点一个题型，先看推荐写法，再按需要换方法。</p>'}
     <div class="diagram">
       <svg class="wires" aria-hidden="true"></svg>
       <h1 id="center">${overview?'<img src="icon.svg" alt="">':picture(i)}${center}</h1>
@@ -350,15 +638,16 @@ function topic(i,j,query,fromMind=false,via) {
   const showMore=key && t.extra && [t.extra,...t.detail].some(s=>
     tidy(s).includes(key) || key.includes(tidy(s)) ||
     t.keys.split(' ').some(w=>w.length>=2 && key.includes(w) && s.includes(w)));
-  const also=Object.entries(byNumber).flatMap(([pid,index])=>[...index].flatMap(([no,qs])=>{
-    const hit=qs.find(q=>q[1]===id);
-    return hit?[{pid,no,title:hit[2]}]:[];
-  }));
-  const actual=code(x.paper,x.no);
-  const current=byNumber[x.paper]?.has(actual)?{no:actual}:null;
-  const others=also.filter(z=>z.pid!==x.paper||z.no!==actual);
+  const related=caseLinks(id,key);
+  const actual=code(x.paper,x.no),current=byNumber[x.paper]?.has(actual)?{no:actual}:null;
+  const others=Object.entries(byNumber).flatMap(([pid,index])=>[...index].flatMap(([no,qs])=>
+    qs.flatMap(([part,tag,title],n)=>{
+      const ref=pid+'/'+no+'/'+(n+1);
+      if(tag!==id||pid===x.paper&&no===actual&&(!partSuffix(part)||x.no.endsWith(partSuffix(part))))return [];
+      return [link(partURL(ref),`<span>${esc(title)}<small>${partName(ref)} · ${esc(ways[ref][0])}</small></span>`)];
+    })));
   const from=via?back('#method/'+via,methods[via].title):fromMind?back('#mind/'+i,g.name+'导图'):query?back('#search/'+query,'搜索结果'):back('#group/'+i,g.name);
-  const prompt=figure(id,false),answer=figure(id,true);
+  const prompt=figure(id,false),answer=id==='3.8'?figure('cp2025/14①',true):figure(id,true);
   const guide=guideFor(id,key);
   const general=`<div class="method">${t.lines.map(line=>`<p>${math(line)}</p>`).join('')}
       ${t.extra?`<h3>${esc(t.extra)}</h3>${t.detail.map(s=>`<p>${math(s)}</p>`).join('')}`:''}
@@ -369,16 +658,16 @@ function topic(i,j,query,fromMind=false,via) {
     <div class="rule"><div>${esc(guide?guide[0]:x.cue.replace(/。$/,''))}</div><strong>${math(guide?guide[1]:x.first)}</strong></div>
     ${guide||query?`<details class="more sheet" ${showMore?'open':''}><summary>看这类题的解法</summary>${general}</details>`:''}
     <article class="example lesson">
-      <div class="tag"><b>真题简述</b>${nameOf(x.paper)} · ${labelOf(x)}${pdf(x.paper,x.page)}</div>
+      <div class="tag"><b>真题简述</b>${nameOf(x.paper)} · ${id==="3.8"?labelOf(x).replace("①",""):labelOf(x)}${pdf(x.paper,x.page)}</div>
       <p>${math(x.ask)}</p>${prompt}
-      <details class="reveal"><summary>看分步解法</summary>
-        ${answer}${work(x.work)}
-        ${proof('验算',x.verify)}${proof('易错',x.trap)}
+      <details class="reveal"><summary>看卷面写法 · 两种方法</summary>
+        ${written(lessonWays[id],x.work,x.paper+'/'+actual,answer,notes(x.verify,x.trap))}
         ${current?`<a class="go" href="#paper/${x.paper}/${current.no}">放回试卷看${arrow}</a>`:''}
       </details>
     </article>
-    ${query||guide?'':`<details class="more sheet"><summary>换一种问法怎么算？</summary>${general}</details>`}
-    ${others.length?`<details class="more sheet"><summary>同类真题</summary>${rows(others.map(z=>link('#paper/'+z.pid+'/'+z.no,`<span>${esc(z.title)}<small>${nameOf(z.pid)} · ${label(z.pid,z.no)}</small></span>`)))}</details>`:''}
+    ${related.length?`<details class="more sheet patternLinks" ${key?'open':''}><summary>换一种问法怎么算？</summary>${rows(related)}</details>`:''}
+    ${query||guide?'':`<details class="more sheet"><summary>${related.length?'这类题的规则':'换一种问法怎么算？'}</summary>${general}</details>`}
+    ${others.length?`<details class="more sheet"><summary>同类真题 · ${others.length} 问</summary>${rows(others)}</details>`:''}
   </section>`;
 }
 
@@ -483,14 +772,20 @@ function routeMap(i,slug){
       <button class="cover" type="button" aria-pressed="false">遮住算式</button></div>
       <div class="forks">${r.items.map(a=>{
         const [key,cue,rule,check,refs]=a;
+        const pair=refs.find(ref=>ways[ref].length>3);
+        const sample=pair&&ways[pair];
         return `<details class="sprig" name="branch" data-key="${key}" ${a===current?'open':''}>
           <summary><b>${cue}</b><strong>${math(rule)}</strong></summary>
           <p class="mini">${math(shortExamples[key][0])}<b>${math(shortExamples[key][1])}</b></p>
           <p>${math(check)}</p>
           <a class="go" href="${partLink(refs[0],'-map')}">看原题 · ${partName(refs[0])}${arrow}</a>
           ${nextPart[refs[0]]?`<a class="go toTry" href="${partLink(nextPart[refs[0]],'-map')}">换卷试一步 · ${partName(nextPart[refs[0]])}${arrow}</a>`:''}
+          ${pair?`<details class="more pick"><summary>两种写法，怎么选？</summary>
+            <p><b>${esc(sample[0])} · ${esc(sample[3])}</b>${math(chooseWay[key])}</p>
+            <a class="go" href="${partURL(pair,true)}">看两种写法 · ${partName(pair)}${arrow}</a>
+          </details>`:`<p>${math(chooseWay[key])}</p>`}
           <span class="count">收录的 14 份解答中，有 ${new Set(refs.map(x=>x.split('/')[0])).size} 份用到这一步。</span>
-          ${refs.length>1?`<details class="more"><summary>全部真题</summary>${refs.map(x=>`<a class="go" href="${partLink(x,'-map')}">${partName(x)}${arrow}</a>`).join('')}</details>`:''}
+          ${refs.length>1?`<details class="more"><summary>全部真题</summary>${refs.map(x=>`<a class="go" href="${partLink(x,'-map')}"><span>${partName(x)}<small>${esc(ways[x][0])}</small></span>${arrow}</a>`).join('')}</details>`:''}
          </details>`;
       }).join('')}</div>
     </div>
@@ -581,7 +876,7 @@ function basicAt(set,at){
       <p class="stem">${math(text)}</p>${entryBox('b-'+set+'-'+at,a,u)}
       <details class="reveal hint"><summary>只看第一步</summary><p>${math(hint)}</p></details>
       <details class="reveal solution"><summary>看卷面写法</summary>
-        ${work(lines)}${proof('核对',test)}<a class="go" href="${byId(id)}">${basics[at][0]}${arrow}</a>
+        ${writtenPart(pid,part,lines,notes(test))}<a class="go" href="${byId(id)}">${basics[at][0]}${arrow}</a>
       </details>
     </article>
     <div class="pager">${go(1-set,at,'换张卷试这一步')}${at<5?go(set,at+1,'下一题'):`<a class="go" href="#sample/1">试一道大题${arrow}</a>`}</div>
@@ -611,12 +906,10 @@ function bigQuestions(key,subset,trial,practice,target,at=0){
       </details>
       <details class="reveal solution" ${practice?'':'open'}>
         <summary>看卷面写法</summary>
-        ${figure(pid+'/'+part,true)}
-        ${work(active&&bridge[ref]?[bridge[ref],...lines]:lines)}
-        ${proof('检查',check)}
-        <details class="more"><summary>怎样验算或复查</summary><p>${math(test)}</p>
-          <a class="go" href="${byId(id)}">${topicAt(id).name}${arrow}</a>
-        </details>
+        ${written(ways[ref],active&&bridge[ref]?[bridge[ref],...lines]:lines,key,figure(pid+'/'+part,true),
+          `<details class="more audit"><summary>怎样验算或复查</summary><p>${math(check)}</p>${test!==check?`<p>${math(test)}</p>`:''}
+            <a class="go" href="${byId(id)}">${topicAt(id).name}${arrow}</a>
+          </details>`)}
         ${follow?`<a class="go again" href="${partLink(follow,at?'-start'+at:trial?'-sample'+trial:'')}">换张卷试这一步${arrow}</a>`:''}
       </details>
     </article>`;
@@ -681,12 +974,12 @@ function paper(pid,which,via,origin,practice,trial,target=0,fromMap=false,at=0,r
     ${at?`<div class="lineup">${warmup.map((_,j)=>`<a href="#start/${j+1}" aria-label="第 ${j+1} 问" ${at===j+1?'aria-current="step"':''}>${j+1}</a>`).join('')}</div>`:''}
     ${no?`<h1>${tag}${pdf(pid,subset[0][5],'原卷第 '+subset[0][5]+' 页')}</h1>
       ${prompt?bigQuestions(key,subset,trial,practice,target,at):`<div id="full">
-      ${subset.map(([part,id,title,lines,test,page])=>`<article class="example">
+      ${subset.map(([part,id,title,lines,test,page],j)=>target&&j+1!==target?'':`<article class="example">
         <h2>${partSuffix(part)} ${esc(title)}${page!==subset[0][5]?pdf(pid,page,'第 '+page+' 页'):''}</h2>
-        ${figure(pid+'/'+part,true)}
-        ${work(lines)}${proof('检查',test)}
+        ${writtenPart(pid,part,lines,notes(test))}
         <a class="go" href="${byId(id)}">${esc(topicAt(id).name)}${arrow}</a></article>`).join('')}
       </div>`}
+      ${target&&!prompt&&subset.length>1?`<a class="go" href="${url}/${no}">看这一题的其他小问${arrow}</a>`:''}
       ${at?`<div class="pager">
         <a class="go" href="${at>1?'#start/'+(at-1):'#map'}">${at>1?'‹ 上一问':'回首页'}</a>
         <a class="go onward" href="${at<warmup.length?'#start/'+(at+1):'#sample'}">${at<warmup.length?'会了，下一问':'试做整道大题'}${arrow}</a></div>
@@ -722,11 +1015,12 @@ function render(){
   const section = ['paper','sample','basic'].includes(route)?'papers':['choose','try','routes'].includes(route)?'mind':['papers','mind'].includes(route) ? route : 'map';
   nav.forEach(a=>a.hash==='#'+section ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   if(route==='quick' && /^[01]$/.test(i) && /^[0-5]$/.test(j)) quick(+i,+j);
+  else if(route==='case' && /^[1-9][0-9]?$/.test(i)&&patterns[+i-1]) showPattern(+i);
   else if(route==='basic') basicAt(i==='1'?1:0,/^[0-5]$/.test(j)?+j:0);
   else if(route==='routes') routeMap(/^[0-5]$/.test(i)?+i:0,j);
   else if(route==='start') startAt(/^[1-6]$/.test(i)?+i:1);
   else if(route==='sample') sampleAt(i);
-  else if(route==='paper' && Object.hasOwn(solutions,i)) paper(i,j,via,/^from-[0-5]$/.test(raw)?raw.at(-1):null,raw==='practice'||/^ask-/.test(raw),null,Number(/^ask-([1-9])(?:-map|-start[1-6]|-sample(?:10|[1-9]))?$/.exec(raw)?.[1]||0),raw?.endsWith('-map'),0,raw?.split('-')[2]);
+  else if(route==='paper' && Object.hasOwn(solutions,i)) paper(i,j,via,/^from-[0-5]$/.test(raw)?raw.at(-1):null,raw==='practice'||/^ask-/.test(raw),null,Number(/^(?:ask|part)-([1-9][0-9]?)(?:-map|-start[1-6]|-sample(?:10|[1-9]))?$/.exec(raw)?.[1]||0),raw?.endsWith('-map'),0,raw?.split('-')[2]);
   else if(route==='try' && /^[0-5]$/.test(i)) transfer(+i);
   else if(route==='choose') chooseMap(/^[0-5]$/.test(i)?+i:0);
   else if(route==='method' && /^\d+$/.test(i) && methods[i]) method(i);
