@@ -41,7 +41,12 @@ function gridFig(key,answer){
     return orig+big+(answer&&key!=='ft2025/27②'?draw(`M${P(14,2)}L${P(8,2)}A${6*d} ${6*d} 0 0 1 ${P(14-Math.SQRT1_2*6,2+Math.SQRT1_2*6)}Z`,gold,orange):'');
   });
   if(key.startsWith('cp2026/23'))return grid(13,8,({rect,mark})=>rect(3,5,3,2)+mark(3,5,'D',-11,7)+mark(3,7,'A')+mark(6,7,'B')+mark(6,5,'C',9,12)+(key.endsWith('①')?rect(9,5,3,2,gold,orange)+mark(9,7,'A′'):rect(3,2,2,3,gold,orange)+mark(5,5,'A′',0,16,orange)+mark(3,2,'C′',0,16,orange)+mark(5,2,'B′',0,16,orange)));
-  if(key.startsWith('fs2026/22'))return grid(23,8,({poly,rect,mark})=>rect(1,5,4,2)+mark(1,7,'A')+(key.endsWith('①')?'':key.endsWith('②')?poly([[7,1],[11,1],[7,5]],gold,orange):rect(14,1,8,4,gold,orange)));
+  if(key.startsWith('fs2026/22'))return grid(25,8,({poly,rect,mark,x,y})=>{
+    const axes=times(26,i=>txt(x(i),y(0)+14,i,pen,9))+times(8,i=>txt(x(0)-11,y(i+1)+3,i+1,pen,10));
+    const original=rect(2,5,3,2)+mark(2,7,'A',-6,-5)+mark(5,7,'B',6,-5)+mark(5,5,'C',7,14)+mark(2,5,'D',-7,14);
+    const highlight=draw(`M${x(0)} ${y(7)}H${x(2)}V${y(0)}`,'none',orange,1.5,'stroke-dasharray="3 3"');
+    return axes+original+(!answer?'':key.endsWith('①')?highlight:key.endsWith('②')?poly([[7,1],[10,1],[7,5]],gold,orange):rect(14,1,6,4,gold,orange));
+  });
   if(key.startsWith('fs2025/21'))return grid(13,5,({poly,mark})=>poly([[1,1],[7,1],[1,3]],sky)+mark(1,1,'A',0,15)+mark(7,1,'B',0,15)+mark(1,3,'C')+(key.endsWith('②')?poly([[9,1],[12,1],[9,2]],gold,orange):''));
   if(key.startsWith('sy2026/25①'))return grid(6,9,({poly,mark})=>poly([[1,5],[1,8],[5,5]],sky)+mark(1,5,'A',-11,4)+(key.endsWith('乙')?poly([[1,5],[4,5],[1,1]],gold,orange):''));
   if(key==='sy2026/25②')return grid(14,9,({rect})=>rect(7,4,6,4)+rect(8,1,3,2,gold,orange));
@@ -112,6 +117,10 @@ function pursuit(){
 }
 
 function figure(key,answer){
+  if(answer){
+    const extra=eastFig(key)||ftDraw(key)||moreFig(key);
+    if(extra)return extra;
+  }
   if(key==='cp2025/15')return grid(7,6,({poly,mark})=>poly([[2,1],[4,3],[2,5]],sky)+mark(2,1,'A',-11,6)+mark(2,5,'C',-12,4)+mark(4,3,'D',10,4)+mark(1,4,'B')+mark(5,1,'E'));
   if(key==='ft2025/34①')return gradePie(5);
   if(key==='ft2025/34②')return gradePie(6);
@@ -151,4 +160,227 @@ function figure(key,answer){
   if(key==='5.5')return svg('每次多三个点，两个相邻菱形共用一个点',115,times(3,i=>draw(`M${26+i*96} 47l48-38 48 38-48 38Z`,bg))+times(3,i=>dot(74+96*i,9,5)+dot(74+96*i,85,5))+times(4,i=>dot(26+96*i,47,5,(i===1||i===2)?orange:blue))+txt(170,109,'红色的点只数一次',orange));
   if(key==='fs2026/28②')return svg('四行四列一共十六个圆',235,times(16,i=>box(70+(i%4)*50,9+Math.floor(i/4)*50,50,50,'white')+dot(95+(i%4)*50,34+Math.floor(i/4)*50,25,sky,blue))+txt(170,230,'每小格的边长是 3 厘米'));
   return gridFig(key,answer);
+}
+
+// 东城。方格只保留作图用到的区域。蓝色为原图，橙色为答案。
+function eastFig(key) {
+  const dash='stroke-dasharray="4 4"';
+  const tri=(poly,x,y,w,h,accent=true)=>poly([[x,y],[x,y+h],[x+w,y]],accent?gold:sky,accent?orange:blue);
+  if(key==='dc2025/五.1①')return grid(14,5,({poly,x,y})=>
+    tri(poly,3,1,3,3,false)+tri(poly,9,1,3,3)+txt(x(3.85),y(1.65),'A')+txt(x(9.85),y(1.65),'B',orange)+
+    draw(`M${x(3)} ${y(4.55)}H${x(9)}l-6-4m6 4-6 4`,'none',orange)+txt(x(6),y(4.55)-7,'向右 6 格',orange,13));
+  if(key==='dc2025/五.1②')return grid(14,8,({poly,x,y})=>
+    tri(poly,1,4,3,3,false)+tri(poly,7,1,6,6)+txt(x(1.8),y(4.62),'A')+txt(x(8.7),y(2.5),'C',orange,18)+
+    txt(x(5.9),y(4),'6 格',orange)+txt(x(10),y(.2),'6 格',orange));
+  if(key==='dc2024/六.1')return grid(8,5,({poly,mark})=>
+    tri(poly,4,1,2,3,false)+poly([[4,1],[1,1],[4,3]],gold,orange)+
+    mark(4,1,'O',0,19)+mark(4,4,'A',12,4)+mark(6,1,'B',12,4)+
+    mark(1,1,'A′',-10,16,orange)+mark(4,3,'B′',-13,-6,orange));
+  if(key==='dc2024/六.2①')return grid(11,8,({poly,mark,x,y})=>
+    tri(poly,1,5,2,3,false)+mark(1,5,'O',-9,13)+mark(1,8,'A')+mark(3,5,'B',8,14)+
+    tri(poly,6,1,4,6)+txt(x(5.15),y(4),'6 格',orange)+txt(x(8),y(.25),'4 格',orange));
+  if(key==='dc2024/六.2②')return grid(11,11,({rect,x,y})=>
+    rect(1,4,9,6)+rect(4,1,3,2,gold,orange)+txt(x(5.5),y(7)+5,'9 格 × 6 格')+txt(x(5.5),y(2)+5,'3 × 2',orange));
+  if(key.startsWith('dc2025/五.2')){
+    const route=key.endsWith('②'),R=48,cx=69,cy=67,sy=cy+R;
+    const theta=20*Math.PI/180;
+    const ax=cx+72*Math.cos(theta),ay=sy+72*Math.sin(theta);
+    const arcX=cx+33*Math.cos(theta),arcY=sy+33*Math.sin(theta);
+    const map=dot(cx,cy,R,bg,blue)+dot(cx,cy)+dot(cx,sy)+dot(cx+R,cy)+txt(cx,cy-17,'体育馆')+
+      txt(cx+R+23,cy+5,'东门')+txt(cx-25,sy+13,'南门')+
+      draw('M302 69V27l-5 7m5-7 5 7')+txt(302,19,'北')+
+      draw('M183 57v6h24v-6')+txt(183,50,'0',pen,12)+txt(217,50,'20 米',pen,12);
+    const length=draw('M69 67H117','none',orange,2.5)+dot(93,67,2.5,orange)+txt(93,86,'40 米',orange,13);
+    const path=draw(`M${cx} ${sy}H220`,'none',pen,1.3,dash)+txt(233,sy+4,'东',pen,12)+
+      draw(`M${cx+33} ${sy}A33 33 0 0 1 ${arcX} ${arcY}`,'none',orange,1.5)+
+      draw(`M${cx} ${sy}L${ax} ${ay}h120`,'none',orange,2.6)+
+      dot(ax,ay,3.5,orange)+dot(ax+120,ay,3.5,orange)+
+      txt(122,sy-6,'20°',orange)+txt(95,sy+34,'60 米',orange)+txt(ax,ay+19,'A')+txt(ax+60,ay-7,'100 米',orange)+txt(ax+122,ay+19,'一号餐厅');
+    return svg(route?'从南门沿东偏南 20 度方向走 60 米，再向东走 100 米':'图上半径是比例尺中 20 米线段的两倍',route?175:144,map+(route?path:length));
+  }
+  // All slices start at the top. Each percentage sets its true angular size.
+  function pie(x,y,r,values,labels,colors){
+    let a=-Math.PI/2;
+    return values.map((pct,i)=>{
+      const b=a+pct*Math.PI/50;
+      const point=angle=>(x+r*Math.cos(angle))+' '+(y+r*Math.sin(angle));
+      const wedge=draw(`M${x} ${y}L${point(a)}A${r} ${r} 0 ${pct>50?1:0} 1 ${point(b)}Z`,colors[i],'#fff',1.5);
+      const mid=(a+b)/2;
+      a=b;
+      const d=pct>50?r*.38:pct>=30?r*.54:r*.70;
+      const tx=x+d*Math.cos(mid),ty=y+d*Math.sin(mid);
+      return wedge+txt(tx,ty-3,labels[i],pen,pct<=10?12:13)+txt(tx,ty+13,pct+'%',colors[i]===gold?orange:pen,13);
+    }).join('');
+  }
+  if(key==='dc2025/六.6②'){
+    const labels=['步行','公交车','自行车','私家车','打车'];
+    const bars=times(8,i=>draw('M32 '+(158-20*i)+'H332','none','#c3d8ee',1)+txt(17,162-20*i,10*i,pen,12))+
+      draw('M32 11V158H332')+txt(48,13,'人数',pen,12)+
+      [30,60,30,18,12].map((n,i)=>{
+        const known=i!==2&&i!==3,x=62+i*60;
+        return box(x-15,158-2*n,30,2*n,known?sky:gold,'none',1)+txt(x,152-2*n,n,known?pen:orange)+txt(x,177,labels[i],pen,13);
+      }).join('');
+    return svg('补齐骑自行车 30 人、开私家车 18 人，开私家车占 12%',420,bars+
+      pie(170,304,108,[20,40,20,12,8],labels,[sky,mint,'#dad0ff',gold,'#ffdfd3']));
+  }
+  if(key==='dc2024/七.6①'){
+    const curve=draw('M30 23V123H305M30 52H50V123M190 52V123','none',pen,1.3,dash)+
+      draw('M30 25V123H310')+draw('M30 123L50 52H190L230 123','none',blue,2.5)+
+      txt(66,16,'离家距离（千米）',pen,12)+txt(18,57,'8')+
+      txt(26,140,'0',pen,12)+txt(50,140,'15',pen,12)+txt(190,140,'120',pen,12)+txt(230,140,'150',orange,12)+txt(288,155,'时间（分）',pen,12)+
+      txt(120,45,'看书 105 分钟',orange,13)+txt(257,95,'公交 30 分钟',orange,13);
+    return svg('地铁占 10%，看书占 70%，公交车占 20%',378,curve+pie(170,265,104,[10,70,20],['地铁','看书','公交车'],[sky,mint,gold]));
+  }
+  if(key.startsWith('dc2024/二.8')){
+    return svg('十厘米的长由五个相同的半径组成',175,box(35,39,270,108,'white')+
+      dot(89,93,54,sky,blue)+dot(197,93,54,bg,blue)+draw('M305 39A54 54 0 0 0 305 147Z',bg,blue)+
+      draw('M35 30v-6h270v6')+txt(170,17,'10 厘米')+txt(89,69,'甲')+
+      draw('M35 93H305','none',orange,2)+
+      times(6,i=>dot(35+i*54,93,2.5,orange))+times(5,i=>txt(62+i*54,112,'2',orange))+
+      txt(170,167,'每个半径都是 2 厘米',orange));
+  }
+  if(key==='dc2025/六.4'){
+    return svg('外直径 10 厘米，内直径 8 厘米，套管长 100 厘米',181,
+      dot(96,85,75,sky,blue)+dot(96,85,60,'white',blue)+dot(96,85)+
+      draw('M96 85H156','none',orange,2.3)+txt(122,76,'4 cm',orange,13)+
+      draw('M96 85V160','none',blue,2.3)+txt(122,128,'5 cm',blue,13)+
+      txt(246,60,'蓝色圆环是用料')+txt(246,98,'外半径 5 厘米')+txt(246,124,'内半径 4 厘米'));
+  }
+  return '';
+}
+
+
+function ftDraw(key){
+  const dash='stroke-dasharray="4 3"';
+  if(/^ft2024\/四\.27[①②]$/.test(key))return grid(14,5,({x,y,P,poly,d})=>{
+    const arc=key.endsWith('②');
+    const small=poly([[1,3],[2,4],[4,4],[4,3]],sky);
+    const big=poly([[4,1],[7,4],[13,4],[13,1]],'none',orange);
+    const labels=txt(x(10),y(4)-7,'6 格',orange,13)+txt(x(8.5),y(1)+17,'9 格',orange,13)+txt(x(13)+20,y(2.5)+5,'3 格',orange,13);
+    if(!arc)return small+big+labels;
+    const sector=draw(`M${P(13,1)}L${P(10,1)}A${3*d} ${3*d} 0 0 1 ${P(13,4)}Z`,gold,orange,2.3);
+    const corner=draw(`M${P(12.6,1)}v${-0.4*d}h${0.4*d}`,'none',orange,1.5);
+    return small+big+sector+corner+dot(x(13),y(1),3.5,orange)+txt(x(13),y(1)+17,'圆心',orange,13)+
+      txt(x(11.5),y(1)-8,'3 格',orange,13)+txt(x(13)+20,y(2.5)+5,'3 格',orange,13);
+  });
+  if(/^ft2023\/七\.34[①②]$/.test(key))return grid(14,9,({x,y,d,poly,P})=>{
+    const original=poly([[1,5],[1,7],[3,5]],sky);
+    const big=poly([[9,4],[9,8],[13,4]],'none',orange)+draw(`M${P(9,4.4)}h${.4*d}v${.4*d}`,'none',orange,1.4);
+    const levels=txt(x(9)-20,y(6)+4,'4 格',orange,13)+txt(x(11),y(4)+18,'4 格',orange,13);
+    if(key.endsWith('①'))return original+big+levels;
+    return original+draw(`M${P(5,4)}a${4*d} ${4*d} 0 1 0 ${8*d} 0a${4*d} ${4*d} 0 1 0 ${-8*d} 0Z`,'none',orange,2.4)+
+      big+levels+dot(x(9),y(4),3.6,orange)+txt(x(9)-20,y(4)+18,'圆心',orange,13);
+  });
+  if(/^dx2023\/四\.24[①②③]$/.test(key))return grid(23,8,({x,y,P,poly})=>{
+    const given=draw(`M${P(3,6)}L${P(1,2)}L${P(9,2)}`,'none',blue,2.4);
+    const added=draw(`M${P(3,6)}L${P(11,6)}L${P(9,2)}`,'none',orange,2.4);
+    const base=txt(x(5),y(2)+18,'8 格',pen,13);
+    if(key.endsWith('①'))return given+added+base;
+    if(key.endsWith('②'))return given+added+base+
+      draw(`M${P(3,6)}L${P(3,2)}`,'none',orange,1.5,dash)+draw(`M${P(3,2)}v-7h7v7`,'none',orange,1.4)+
+      txt(x(3)+8,y(4)+4,'高 4 格',orange,13,'start');
+    return given+added+base+poly([[15,2],[16,4],[20,4],[19,2]],gold,orange)+txt(x(17),y(2)+18,'4 格',orange,13);
+  });
+  if(/^my2023\/四\.24[①②③]$/.test(key))return grid(12,5,({x,y,P,poly,mark})=>{
+    const ticks=times(13,i=>txt(x(i),y(0)+17,i,pen,12))+times(5,i=>txt(x(0)-12,y(i+1)+4,i+1,pen,12));
+    const first=poly([[0,1],[4,1],[0,3]],sky)+mark(0,1,'A',-1,16)+mark(4,1,'B',0,16)+mark(0,3,'C',2,-7);
+    if(key.endsWith('①'))return ticks+first;
+    const moved=poly([[5,1],[9,1],[5,3]],'none',orange)+mark(5,1,'A′',0,16,orange)+mark(9,1,'B′',0,16,orange)+mark(5,3,'C′',2,-7,orange);
+    if(key.endsWith('②'))return ticks+first+moved+
+      draw(`M${P(0,4.3)}L${P(5,4.3)}l-7-4m7 4-7 4`,'none',orange,1.7)+txt(x(2.5),y(4.3)-7,'向右 5 格',orange,13);
+    return ticks+first+moved+poly([[10,1],[12,1],[10,2]],gold,orange)+txt(x(11),y(2)-8,'1∶2',orange,13);
+  });
+  if(key==='ft2024/六.33①'||key==='dx2023/四.30②'){
+    const ft=key==='ft2024/六.33①';
+    const title=ft?'春峰小学学生最喜欢的实践活动场馆统计图':'六年级学生数学学习自信心情况统计图';
+    const names=ft?['博物馆类','科技馆类','游艺场馆类','其它场馆']:['自信心较低','自信心低','自信心高','自信心较高'];
+    const rates=ft?[15,47,27.5,10.5]:[12,3,45,40];
+    const colors=[sky,gold,mint,'#d8c7ff'];
+    let a=-Math.PI/2;
+    const pt=(t,r)=>[89+r*Math.cos(t),137+r*Math.sin(t)].join(' ');
+    const pie=times(4,i=>{
+      const b=a+rates[i]*Math.PI/50,mid=(a+b)/2,row=82+i*37;
+      const sector=draw(`M89 137L${pt(a,82)}A82 82 0 0 1 ${pt(b,82)}Z`,colors[i],'#fff',1.5);
+      a=b;
+      const value=rates[i]+'%';
+      const onPie=rates[i]<5?draw(`M${pt(mid,72)}L${pt(mid,99)}`,'none',pen,1.3)+txt(170,68,value,pen,12):
+        txt(89+54*Math.cos(mid),141+54*Math.sin(mid),value,pen,13);
+      return sector+onPie+box(186,row-11,13,13,colors[i],'none',2)+txt(206,row,names[i],pen,14,'start')+
+        txt(334,row,value,(ft?i>0:i%2===0)?orange:pen,14,'end');
+    });
+    return svg(title+'。'+names.map((s,i)=>s+rates[i]+'%').join('，'),230,
+      txt(170,21,title,pen,14)+txt(170,42,ft?'2024 年春季学期 · 共 400 人':'2023 年 1 月 · 共 500 人',pen,13)+pie);
+  }
+  if(key==='dx2023/四.30③'){
+    const counts=[15,60,200,225],labels=['自信心低','自信心较低','自信心较高','自信心高'];
+    const axis=times(6,i=>draw(`M35 ${206-i*32}H334`,'none','#b9cfe6',1)+txt(18,210-i*32,i*50,pen,12))+
+      txt(20,29,'人数',pen,12)+draw('M35 35V206H334','none',pen,1.5);
+    const cols=times(4,i=>{
+      const cx=72+74*i,h=counts[i]*32/50,added=i===1||i===2;
+      return box(cx-16,206-h,32,h,added?gold:sky,'none')+txt(cx,200-h,counts[i],added?orange:pen)+txt(cx,226,labels[i],pen,13);
+    });
+    return svg('补上自信心较低的 60 人和较高的 200 人',240,
+      txt(184,20,'六年级学生数学学习自信心情况统计图',pen,14)+axis+cols);
+  }
+  return '';
+}
+
+function moreFig(key){
+  if(key==='sy2025/一.8')return svg('徵管有三份，商管只有两份',114,
+    txt(31,32,'徵')+txt(31,79,'商')+
+    times(3,i=>box(53+i*72,10,72,32,sky,blue)+txt(89+i*72,32,'1 份'))+
+    times(2,i=>box(53+i*72,57,72,32,mint,blue)+txt(89+i*72,79,'1 份'))+
+    draw('M197 57H269V89H197','none',orange,1.5,'stroke-dasharray="5 4"')+txt(233,79,'短 1 份',orange));
+  if(key==='sy2025/四.25②')return svg('从 B 向北偏西三十度，作图长度一点五厘米',208,
+    draw('M189 170V20M183 30L189 20L195 30','none',pen,1.5,'stroke-dasharray="4 4"')+
+    draw('M89 170H189','none',blue,2.8)+draw('M189 170L114 40.096','none',orange,2.8)+
+    draw('M189 125 A45 45 0 0 0 166.5 131.03','none',blue,1.6)+txt(180,115,'30°',blue,13)+
+    dot(89,170)+dot(189,170)+dot(114,40,3.5,orange)+txt(89,190,'A')+txt(189,190,'B')+txt(106,30,'C',orange)+
+    txt(210,24,'北')+txt(139,189,'1 厘米')+txt(88,106,'1.5 厘米',orange)+txt(265,162,'示意图',pen,12)+txt(265,181,'请在原卷上量',pen,12));
+  if(key==='pg2025/一.10')return svg('蓝色大三角形去掉橙色角，剩余面积为阴影',205,
+    box(38,45,120,120,'white',blue)+box(158,21,144,144,'white',blue)+
+    draw('M38 165H158A144 144 0 0 0 302 21Z',sky,blue,2)+
+    draw('M158 165A144 144 0 0 0 302 21V165Z','#ffe5b8',orange,2)+
+    draw('M158 21V165','none',pen,1.3,'stroke-dasharray="4 4"')+dot(158,21)+
+    txt(98,186,'5 厘米')+txt(230,186,'6 厘米')+txt(268,149,'扣掉',orange)+txt(156,132,'保留',pen,14,'end'));
+  if(key==='pg2025/三.16(4)')return svg('压路机不变，推土机增加一份',150,
+    txt(31,33,'原来')+txt(31,84,'现在')+times(2,n=>times(8+n,i=>{
+      const x=82-27*n+i*27, f=i<5?sky:(i===5&&n?gold:mint);
+      return box(x,12+51*n,27,31,f,pen);
+    }))+txt(154,33,'推土机 5 份')+txt(257,33,'压路机')+txt(257,84,'3 份')+txt(121,84,'原有 5 份')+
+    draw('M208.5 95V111','none',orange,1.5)+txt(208.5,129,'多 1 份，正好 6 辆',orange));
+  if(key==='pg2025/三.14(4)')return svg('两次分别扩建，新增面积都是四百五十平方米',145,
+    times(2,i=>box(16+i*171,38,103,78,'white',blue))+
+    box(119,38,22,78,gold,orange)+box(187,16,103,22,mint,blue)+
+    txt(130,29,'5 米',orange)+txt(316,32,'5 米',blue)+
+    txt(68,80,'原来的高')+txt(240,80,'原来的底')+
+    txt(79,137,'只加长底')+txt(239,137,'只加高'));
+  if(key==='sy2025/四.28①')return svg('十七分钟还差五千卡，十八分钟达到要求',124,
+    draw('M25 70H315','none',pen,2)+draw('M134 25V93','none',orange,2,'stroke-dasharray="4 4"')+
+    dot(57,70,5,blue)+dot(134,70,4,orange)+dot(288,70,5,blue)+txt(57,48,'795')+txt(288,48,'810')+
+    txt(134,18,'至少 800',orange)+txt(57,107,'17 分钟')+txt(288,107,'18 分钟'));
+  if(key==='dx2023/四.27'||key==='fs2026/19'){
+    const spill=key==='fs2026/19';
+    return svg('蓝色为原有水量，黄色为物体排开的缸内水量',164,
+      box(42,86,132,63,sky,blue)+box(42,spill?18:49,132,spill?68:37,gold,orange)+
+      draw('M42 18V149H174V18','none',pen,2.6)+txt(108,120,spill?'原深 2.5 分米':'原深 8 厘米')+
+      txt(108,spill?56:73,spill?'1.5 分米':'4 厘米',orange)+
+      draw('M186 18V149M181 18H191M181 149H191')+txt(257,103,spill?'缸高 4 分米':'缸高 15 厘米')+
+      (spill?draw('M164 18Q205 8 212 45','none',blue,3)+txt(268,48,'另溢出 2 升',blue):txt(257,49,'水面没到缸口',blue)));
+  }
+  if(key==='ft2024/五.32②')return svg('两块一样大的斜底泳池拼成长方体',160,
+    box(54,30,232,98,'white',pen)+draw('M54 30H286V84.45L54 73.55Z',sky,blue)+
+    draw('M54 73.55L286 84.45V128H54Z','#ffedc6',orange)+txt(170,58,'原来的水')+
+    txt(170,107,'倒过来拼上')+txt(26,55,'1.2 米',blue,12)+txt(312,60,'1.5 米',blue,12)+txt(170,149,'两边拼出的总高都是 2.7 米'));
+  if(key==='my2023/五.28②')return svg('游十五次，两种卡的总价相同',136,
+    box(80,16,234,32,sky,blue)+box(80,68,124.8,32,gold,orange)+box(204.8,68,109.2,32,mint,blue)+
+    txt(42,38,'单次卡')+txt(42,90,'会员卡')+txt(197,38,'30 × 15 ＝ 450 元')+
+    txt(142,90,'会费 240 元')+txt(259,90,'14 × 15 元')+txt(197,125,'每次少付 16 元，15 次省回会费'));
+  if(key==='pg2025/三.17')return svg('两人走同一段路，五小时中每小时少走的合起来等于原速一小时走的路',146,
+    txt(24,36,'李')+txt(24,94,'方')+
+    times(4,i=>box(43+56*i,15,56,31,sky,blue)+txt(71+56*i,36,'1 时',blue,12))+
+    times(5,i=>box(43+44.8*i,72,44.8,31,mint,blue)+txt(65.4+44.8*i,93,'1 时',pen,12))+
+    draw('M267 11V110','none',orange,1.6,'stroke-dasharray="4 4"')+
+    txt(300,64,'中点',orange)+txt(160,131,'骑的时间不同，路程相等'));
+  return '';
 }

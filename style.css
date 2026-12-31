@@ -306,3 +306,63 @@ summary{cursor:pointer}
 .lineup a[aria-current]{color:white;background:var(--blue)}
 .quick .hint p{color:#15478c;background:#eaf3ff;padding:12px;border-radius:15px;margin:0 0 16px}
 @media(max-width:720px){.lineup{gap:6px}.challenge{margin-top:10px;font-size:16px}.home{padding-top:24px}.tile{min-height:131px}.tile .sketch{height:51px}.switch{margin-bottom:16px}}
+
+/* Two ways into the mind map. Keep the question visible when covering the work. */
+.modes a{font-size:16px;font-weight:650;color:#425879;padding:10px 21px;border-radius:13px}
+.modes [aria-current]{background:white;box-shadow:0 2px 4px #294f8221;color:#1e54b7}
+.decide{max-width:960px}
+.paths{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
+.paths a,.decide button{background:white;border-radius:15px;border:1px solid #cedcf4;font-size:17px;font-weight:650;color:var(--blue);display:grid;place-content:center;text-align:center;min-height:48px}
+.paths a[aria-current]{color:white;background:var(--blue);border-color:var(--blue)}
+.fork{display:grid;grid-template-columns:32% 1fr;gap:7%;align-items:center;margin:26px 0}
+.trunk,.sprig{background:white;padding:20px 24px;position:relative;line-height:1.6;font-size:18px;border-radius:21px}
+.trunk{background:var(--tint);padding:27px}
+.trunk h1{font-size:26px;margin:0 0 14px}
+.forks{display:grid;gap:14px}
+.sprig{border:1px solid var(--line);box-shadow:var(--shadow);padding:16px 22px}
+.sprig p{font-weight:700}
+.sprig summary{font-weight:550;color:#425879;cursor:pointer;padding:6px 0 2px}
+.sprig strong{font-size:20px;display:block;color:#184790;margin:4px 0}
+.sprig .go{font-size:15px;min-height:32px;justify-content:start}
+.sprig .go svg{width:16px}
+.sprig:before,.trunk:after{content:'';display:block;position:absolute;width:6%;right:100%;top:50%;border-top:3px solid var(--wire)}
+.trunk:after{width:11%;left:100%}
+.sprig:after{content:'';position:absolute;right:106%;top:-9px;bottom:-9px;border-left:3px solid var(--wire)}
+.sprig:first-child:after{top:50%}
+.sprig:last-child:after{bottom:calc(50% - 3px)}
+.say{font-size:17px;line-height:1.7;padding:18px 24px;border-radius:18px;background:var(--tint)}
+.say p{margin-top:4px}
+.decide .cover{font-size:16px;padding:7px 14px;color:#214f95;margin:20px auto 0}
+.decide.hidden .say{display:none}
+.decide.hidden details:not([open]) summary{font-size:0}
+.decide.hidden details:not([open]) summary:after{content:'看看怎么算 ›';font-size:17px;color:var(--blue)}
+@media(max-width:800px){
+  .decide{max-width:570px}
+  .paths{grid-template-columns:repeat(3,1fr);gap:7px}
+  .paths a{font-size:16px;min-height:44px}
+  .fork{display:block;margin:16px 0}
+  .trunk{padding:18px 20px}
+  .trunk h1{font-size:22px;margin-bottom:7px}
+  .trunk:after{display:none}
+  .trunk,.sprig{font-size:17px}
+  .forks{padding:15px 0 0 23px;gap:12px}
+  .sprig{padding:14px 15px}
+  .sprig:before{width:14px}
+  .sprig:after{right:calc(100% + 12px)}
+  .sprig:first-child:after{top:-16px}
+  .sprig strong{font-size:17px}
+  .say{font-size:16px;padding:14px 16px}
+  .modes a{font-size:16px;padding:10px 16px}
+}
+
+
+.statement{margin:0 0 18px;padding:16px 21px 20px;background:white;border:1px solid var(--line);border-radius:20px;font-size:18px;line-height:1.65}
+.statement p{margin-top:10px}
+.statement .tag{justify-content:space-between}
+.statement button,.swap{border:0;background:var(--blue);color:white;font-weight:650;font-size:16px;padding:10px 16px;border-radius:14px;min-height:44px}
+.swap{display:flex;width:fit-content;margin:0 auto 20px;align-items:center;gap:6px}
+.swap svg{width:17px}
+.statement .plot{margin:14px auto}
+.statement button[aria-expanded=true]{background:#edf3ff;color:var(--blue)}
+@media(max-width:540px){.statement{padding:13px 16px 16px;font-size:17px}.statement button{padding:8px 12px}}
+.statement .hint{margin-top:15px}.statement .hint p{margin:0 0 10px}.statement .hint:not([hidden]){margin-bottom:-12px}
