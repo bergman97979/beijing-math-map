@@ -48,7 +48,9 @@ const choices=[
 ];
 
 function mapTabs(byAsk){
-  return `<div class="switch modes"><a href="#mind" ${byAsk?'':'aria-current="page"'}>按知识点找</a><a href="#choose" ${byAsk?'aria-current="page"':''}>按问法找</a></div>`;
+  const tabs=[['mind','知识点'],['choose','易混题'],['routes','大题解法']];
+  const current=byAsk==='routes'?2:byAsk?1:0;
+  return `<div class="switch modes">${tabs.map(([page,name],i)=>`<a href="#${page}" ${current===i?'aria-current="page"':''}>${name}</a>`).join('')}</div>`;
 }
 function chooseMap(i){
   const c=choices[i];

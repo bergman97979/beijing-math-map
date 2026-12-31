@@ -182,7 +182,7 @@ function home() {
       results.innerHTML=`<div class="switch"><button aria-pressed="${!all}">一招解多题</button><button aria-pressed="${all}">全部题型</button></div>
       <div class="tiles">${(all?groups:methods).map((t,i)=>`<a class="tile t${all?i:[1,5,2,0,4,3][i]}" href="#${all?'group':'method'}/${i}">
       ${all?picture(i):sketch(i)}<strong>${esc(t.name||t.title)}</strong><small>${esc(t.hint)}</small></a>`).join('')}</div>
-      ${all?'':`<a href="#quick/0/0" class="challenge">遮住题型，试试 6 道真题${arrow}</a>`}`;
+      ${all?'':`<a href="#start/1" class="challenge">先试 6 个常考小问${arrow}</a>`}`;
       results.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{main.dataset.view=i?'all':'short';filter();results.querySelectorAll('button')[i].focus({preventScroll:true})});
       return;
     }
@@ -390,7 +390,7 @@ function library(id) {
   const years=[...new Set(all.map(pid=>papers[pid].year))];
   const options=arr=>arr.map(v=>`<option>${v}</option>`).join('');
   main.innerHTML=`<section class="narrow library focus"><h1>北京六年级数学真题</h1>
-    <a class="swap starter" href="#sample/1">先试 10 道大题${arrow}</a>
+    <div class="startpair"><a class="swap starter" href="#sample/1">试 10 道大题${arrow}</a><a class="swap second" href="#basic/0/0">试 6 道小题${arrow}</a></div>
     <div class="filters">
       <select aria-label="选择地区"><option value="">全部地区</option>${options(districts)}</select>
       <select aria-label="选择年份"><option value="">全部年份</option>${options(years)}</select>
@@ -422,7 +422,7 @@ function shortList(){
   main.innerHTML=`<section class="narrow focus exam">
     ${back('#papers','全部真题')}
     <h1>先试 10 道大题</h1>
-    <p class="short-note">每题先说第一步。拿不准就看提示。写完再对答案，会的可以跳过。</p>
+    <p class="short-note">先写算式。卡住只看这一步。数值对了，还要核对过程和单位。</p>
     ${rows(sampler.map(([id,text],i)=>{
       const [pid,no]=id.split('/');
       return link('#sample/'+(i+1),`<span>${i+1}　${text}<small>${nameOf(pid)} · ${label(pid,no)}</small></span>`);
@@ -435,45 +435,263 @@ function sampleAt(n){
   paper(pid,no,null,null,true,+n);
 }
 
-function paper(pid,which,via,origin,practice,trial) {
+// Keys for practice keep the original paper and question number.
+const bridge={
+ 'fs2026/25/2':'差评共 13＋2＋4＋5＝24（人）。评价总人数＝24÷6%＝400（人）。',
+ 'cp2025/28/2':'步行 16 人占 10%，总人数＝16÷10%＝160（人）。',
+ 'fs2025/25/2':'足球 70 人占 35%，总人数＝70÷35%＝200（人）。',
+ 'fs2025/25/3':'总人数＝70÷35%＝200（人）。排球有 200－70－38－27＝65（人）。',
+ 'fs2025/27/2':'9÷6＝10.5÷7＝12÷8＝13.5÷9＝1.5。',
+ 'fs2025/27/3':'9÷6＝10.5÷7＝12÷8＝13.5÷9＝1.5。机身长 a 米时，操作区边长为 1.5a 米。',
+ 'ft2025/33/3':'桶壁两侧各厚 1 厘米，内直径＝42－1×2＝40（厘米）。',
+ 'pg2025/18/4':'E 校优秀的有 200 人。一班优秀 200×21%＝42（人），三班优秀 200×12%＝24（人）。',
+ 'sy2025/29/2':'黏土体积不变，12×5×2＝120（立方厘米）。',
+ 'sy2025/25/2':'按原图 1 厘米代表 4 米，6÷4＝1.5（厘米）。',
+ 'cp2026/28/2':'足球 30 人占 25%，总人数＝30÷25%＝120（人）。',
+ 'sy2026/28/2':'原长减去剩余长度，5、10、15 分钟分别烧掉 1、2、3 厘米。',
+ 'sy2026/28/3':'每分钟烧掉（10－9）÷5＝0.2（厘米）。',
+ 'sy2026/30/2':'总人数＝84÷70%＝120（人）。重度近视有 120×5%＝6（人）。',
+ 'sy2026/30/3':'从扇形图直接读出重度近视占 5%。',
+ 'dc2025/6-6/2':'步行的 30 人占 20%，总人数＝30÷20%＝150（人）。',
+ 'dc2024/7-6/2':'地铁 15 分钟占 10%，总用时＝15÷10%＝150（分钟）。',
+ 'dx2023/30/2':'从两图中找自信心低的一组。调查人数＝15÷3%＝500（人）。',
+ 'dx2023/30/3':'参加调查的有 15÷3%＝500（人）。自信心较低的占 100%－3%－40%－225÷500＝12%。',
+ 'ft2023/30/2':'用排开水的体积算手镯体积，3.14×5²×0.04＝3.14（立方厘米）。',
+ 'fs2026/26/2':'若图中 2 表示半径，上部沙量为 π×2²×3÷3＝4π，下部为 π×3²×3÷3＝9π，单位均为立方厘米。'
+};
+const priorConditions={
+ 'fs2025/21/2':1,'ft2025/27/2':1,'pg2025/18/4':3,'sy2026/25/5':4,'sy2025/25/2':1,
+ 'my2023/24/2':1,'my2023/24/3':1,'my2023/29/2':1,'dx2023/24/2':1,'dx2023/24/3':1,
+ 'ft2024/27/2':1,'ft2023/34/2':1
+};
+const routeIndex=new Map(routes.flatMap((r,i)=>r.items.map(a=>[a[0],[i,a]])));
+function partLink(ref,tail=''){
+  const [pid,no,n]=ref.split('/');
+  return '#paper/'+pid+'/'+no+'/ask-'+n+tail;
+}
+function partName(ref){
+  const [pid,no,n]=ref.split('/');
+  return nameOf(pid)+' · '+label(pid,no)+partSuffix(byNumber[pid].get(no)[n-1][0]);
+}
+function routeMap(i,slug){
+  const r=routes[i],current=r.items.find(a=>a[0]===slug)||r.items.find(a=>a[0]===['whole','meet','tiers','zoom','solid','fill'][i]);
+  main.innerHTML=`<section class="mind decide solve t${r.color}">
+    ${mapTabs('routes')}
+    <div class="paths">${routes.map((g,j)=>`<a href="#routes/${j}" ${i===j?'aria-current="page"':''}>${g.tab}</a>`).join('')}</div>
+    <div class="fork">
+      <div class="trunk"><h1>${r.title}</h1><p>${math(r.lead)}</p>
+      <button class="cover" type="button" aria-pressed="false">遮住算式</button></div>
+      <div class="forks">${r.items.map(a=>{
+        const [key,cue,rule,check,refs]=a;
+        return `<details class="sprig" name="branch" data-key="${key}" ${a===current?'open':''}>
+          <summary><b>${cue}</b><strong>${math(rule)}</strong></summary>
+          <p class="mini">${math(shortExamples[key][0])}<b>${math(shortExamples[key][1])}</b></p>
+          <p>${math(check)}</p>
+          <a class="go" href="${partLink(refs[0],'-map')}">看原题 · ${partName(refs[0])}${arrow}</a>
+          ${nextPart[refs[0]]?`<a class="go toTry" href="${partLink(nextPart[refs[0]],'-map')}">换卷试一步 · ${partName(nextPart[refs[0]])}${arrow}</a>`:''}
+          <span class="count">收录的 14 份解答中，有 ${new Set(refs.map(x=>x.split('/')[0])).size} 份用到这一步。</span>
+          ${refs.length>1?`<details class="more"><summary>全部真题</summary>${refs.map(x=>`<a class="go" href="${partLink(x,'-map')}">${partName(x)}${arrow}</a>`).join('')}</details>`:''}
+         </details>`;
+      }).join('')}</div>
+    </div>
+  </section>`;
+  const root=main.querySelector('.solve'),btn=root.querySelector('.cover');
+  const leaves=[...root.querySelectorAll('.sprig')];
+  btn.onclick=()=>{
+    const hide=root.classList.toggle('masked');
+    if(hide)leaves.forEach(x=>x.open=false);
+    btn.textContent=hide?'显示算式':'遮住算式';
+    btn.setAttribute('aria-pressed',hide);
+  };
+  for(const leaf of leaves)leaf.ontoggle=()=>{
+    if(leaf.open&&root.isConnected){
+      leaves.filter(x=>x!==leaf).forEach(x=>x.open=false);
+      history.replaceState(null,'','#routes/'+i+'/'+leaf.dataset.key);
+    }
+  };
+  if(slug)requestAnimationFrame(()=>{
+    const active=root.querySelector('.sprig[open]');
+    if(active&&root.isConnected&&active.getBoundingClientRect().bottom>innerHeight)active.scrollIntoView({block:'center'});
+  });
+}
+function entryBox(id,ans,unit){
+  const choice=/^[ABCD]$/.test(ans);
+  return `<form class="entry" data-id="${id}" autocomplete="off">
+    <div class="inputrow">${choice?Array.from('ABCD',c=>`<button value="${c}">${c}</button>`).join(''):
+     `<input type="text" aria-label="只填结果，单位已给出" inputmode="decimal" placeholder="填结果" maxlength="36">
+     <span>${unit}</span><button>核对</button>`}
+    </div><div class="feedback" role="status"></div></form>`;
+}
+function equalNumber(text,expected){
+  const raw=text.normalize('NFKC').replace(/。/g,'.').trim().replace(/%$/,'');
+  const parse=t=>{
+    if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(t))return null;
+    const [a,b='']=t.split('.');
+    return [BigInt((a||'0')+b),10n**BigInt(b.length)];
+  };
+  const [x,y='1',...rest]=raw.split(/\s*\/\s*/);
+  const a=parse(x),b=parse(y),c=parse(expected);
+  if(rest.length||!a||!b||!b[0]||!c)return null;
+  return a[0]*b[1]*c[1]===a[1]*b[0]*c[0];
+}
+function wireEntries(){
+  main.querySelectorAll('.entry').forEach(f=>{
+    const key=f.dataset.id,isBasic=key.startsWith('b-');
+    const [,set,at]=key.split('-');
+    const [a,u]=isBasic?basics[+at][+set+1].slice(3,5):numericAnswers[key];
+    const feedback=f.querySelector('.feedback'),el=f.querySelector('input');
+    const clear=()=>{
+      feedback.textContent='';
+      f.querySelectorAll('button').forEach(b=>b.removeAttribute('aria-pressed'));
+    };
+    f.oninput=clear;
+    f.onsubmit=e=>{
+      e.preventDefault();clear();
+      const v=el?el.value.trim():e.submitter.value;
+      const valid=el?(!u.includes('%')&&/[%％]$/.test(v)?null:equalNumber(v,a)):v===a;
+      if(valid===null){
+        feedback.textContent='请只填数字。分数可以写成 1/2，分母不能为 0。';
+        feedback.className='feedback warn';el?.focus();return;
+      }
+      if(!el)e.submitter.setAttribute('aria-pressed',true);
+      const holder=f.closest('.example'),hint=holder.querySelector('.hint');
+      feedback.className=valid?'feedback ok':'feedback warn';
+      if(!valid){
+        hint.open=true;
+        const miss=!isBasic&&mistakes[key]?.find(([x])=>equalNumber(v,x));
+        feedback.textContent=miss?miss[1]:'再试一次。先看看下面这一步。';
+      }else{
+        hint.open=false;
+        feedback.textContent=isBasic?('结果正确。'+basics[+at][+set+1][6]):'结果正确。'+stepsByPart[key][1];
+        if(!isBasic&&nextPart[key])feedback.insertAdjacentHTML('beforeend',`<a class="go" href="${partLink(nextPart[key],holder.dataset.return||'')}">换张卷试这一步${arrow}</a>`);
+      }
+    };
+  });
+}
+function basicAt(set,at){
+  const [pid,part,text,a,u,hint,check]=basics[at][set+1];
+  const [,id,,lines,test,page]=solutions[pid].find(q=>q[0]===part);
+  const go=(s,n,t)=>`<a class="go" href="#basic/${s}/${n}">${t}${arrow}</a>`;
+  main.innerHTML=`<section class="narrow focus quick basics">
+    ${back('#papers','看真题')}
+    <h1>先试 6 道小题</h1>
+    <div class="lineup">${basics.map((_,j)=>`<a href="#basic/${set}/${j}" ${at===j?'aria-current="step"':''}>${j+1}</a>`).join('')}</div>
+    <article class="example">
+      <div class="tag"><b>${set?'第二组':'第一组'}</b>${nameOf(pid)} · ${label(pid,code(pid,part))}${partSuffix(part)}${pdf(pid,page)}</div>
+      <p class="stem">${math(text)}</p>${entryBox('b-'+set+'-'+at,a,u)}
+      <details class="reveal hint"><summary>只看第一步</summary><p>${math(hint)}</p></details>
+      <details class="reveal solution"><summary>看卷面写法</summary>
+        ${work(lines)}${proof('核对',test)}<a class="go" href="${byId(id)}">${basics[at][0]}${arrow}</a>
+      </details>
+    </article>
+    <div class="pager">${go(1-set,at,'换张卷试这一步')}${at<5?go(set,at+1,'下一题'):`<a class="go" href="#sample/1">试一道大题${arrow}</a>`}</div>
+    <p class="note">先在纸上算，再填结果。会了就过。卡住的那一步，换张卷再试。</p>
+  </section>`;
+  wireEntries();
+}
+function bigQuestions(key,subset,trial,practice,target,at=0){
+  const [pid,no]=key.split('/'),prompt=questions[key],plan=plans[key],single=prompt.length===1;
+  const image=key==='sy2026/25'?shunyiGrid():key==='sy2026/28'?candle(false):
+    ['cp2025/28','cp2026/28'].includes(key)?twoCharts(pid==='cp2026',false):
+    ['cp2025/23','fs2026/22'].includes(key)?gridFig(key+'①',false):extraPrompt(key)||extraCharts(key);
+  const active=target&&subset[target-1]?target:0;
+  const need=active&&priorConditions[key+'/'+active];
+  const section=([part,id,title,lines,test,page],j)=>{
+    const ref=key+'/'+(j+1),follow=nextPart[ref];
+    const [hint,check,tag]=stepsByPart[ref],[i,item]=routeIndex.get(tag);
+    const ask=single?prompt[0]:prompt[j+1];
+    const answer=numericAnswers[ref];
+    return `<article class="example attempt t${routes[i].color}" data-return="${at?'-start'+at:trial?'-sample'+trial:''}" id="question-${j+1}">
+      <p class="ask">${math(ask)}${page!==subset[0][5]?pdf(pid,page,'第 '+page+' 页'):''}</p>
+      ${single?image:key==='ft2025/34'?gradePie(5+j,false):''}
+      ${answer?entryBox(ref,...answer):''}
+      <details class="reveal hint"><summary>只看第一步</summary>
+        <p>${math(hint)}</p>
+        <a class="go" href="#routes/${i}/${tag}">看解法图 · ${item[1]}${arrow}</a>
+      </details>
+      <details class="reveal solution" ${practice?'':'open'}>
+        <summary>看卷面写法</summary>
+        ${figure(pid+'/'+part,true)}
+        ${work(active&&bridge[ref]?[bridge[ref],...lines]:lines)}
+        ${proof('检查',check)}
+        <details class="more"><summary>怎样验算或复查</summary><p>${math(test)}</p>
+          <a class="go" href="${byId(id)}">${topicAt(id).name}${arrow}</a>
+        </details>
+        ${follow?`<a class="go again" href="${partLink(follow,at?'-start'+at:trial?'-sample'+trial:'')}">换张卷试这一步${arrow}</a>`:''}
+      </details>
+    </article>`;
+  };
+  const body=active?section(subset[active-1],active-1):subset.map(section).join('');
+  return `<section class="statement${single?' solo':''}">
+    <div class="tag"><b>${trial?nameOf(pid)+' · '+label(pid,no):active?nameOf(pid)+' · 只试这一问':'真题简述'}</b>
+      <button type="button" aria-expanded="${!practice}" aria-controls="full">${practice?'展开解法':'遮住解法'}</button></div>
+    ${single?'':`<p>${math(prompt[0])}</p>${image}`}
+    ${need?`<p class="before">先看题里给的条件<br>${math(prompt[need])}</p>`:''}
+    ${active&&subset.length>1?`<details class="more context"><summary>展开全题</summary>
+      ${prompt.slice(1).map((s,j)=>j+1===active?'':`<p>${math(s)}</p>`).join('')}
+      <a class="go" href="#paper/${key}/practice">做全题${arrow}</a></details>`:''}
+    ${plan&&!active?`<details class="more order" ${practice?'':'open'}><summary>哪几问可以分开做？</summary>
+       <div class="plan"><b>${plan[1]}</b><p>${plan[2]}</p></div>
+      </details>`:''}
+  </section>
+  <div id="full">${body}</div>`;
+}
+function coverWork(){
+  const btn=main.querySelector('.statement button');
+  if(!btn)return;
+  const solutions=Array.from(main.querySelectorAll('.attempt .solution'));
+  const label=()=>{
+    const visible=solutions.some(s=>s.open);
+    btn.textContent=visible?'遮住解法':solutions.length>1?'展开全部解法':'展开解法';
+    btn.setAttribute('aria-expanded',String(visible));
+  };
+  solutions.forEach(d=>d.addEventListener('toggle',label));
+  btn.onclick=()=>{
+    const hide=solutions.some(d=>d.open);
+    main.querySelectorAll('details').forEach(d=>d.open=false);
+    if(!hide)solutions.forEach(d=>d.open=true);
+    if(hide)main.querySelectorAll('form').forEach(f=>{f.reset();f.oninput()});
+    label();
+  };
+  label();
+  wireEntries();
+}
+
+// Six steps with the most distinct papers in this sample. A different paper for each.
+const warmup=['cp2025/28/1','fs2026/22/3','cp2026/28/3','fs2025/25/2','pg2025/15/1','sy2025/30/3'];
+function startAt(at){
+  const [pid,no,n]=warmup[at-1].split('/');
+  paper(pid,no,null,null,true,null,+n,false,at);
+}
+function paper(pid,which,via,origin,practice,trial,target=0,fromMap=false,at=0,returnFlow='') {
   const index=byNumber[pid],nums=[...index.keys()],i=nums.indexOf(which);
   const no=nums[i],subset=index.get(no),url='#paper/'+pid;
   const key=pid+'/'+no,plan=plans[key],prompt=questions[key];
-  const pair=parallel.find(group=>group.includes(key));
-  const first=firstHints[key]||pair?.[0];
-  const related=pair?.slice(1);
-  const twin=related && related[(related.indexOf(key)+1)%related.length];
-  const promptArt=()=>{
-    if(key==='sy2026/25')return shunyiGrid();
-    if(key==='sy2026/28')return candle();
-    if(key==='cp2025/28'||key==='cp2026/28')return twoCharts(pid==='cp2026',false);
-    if(key==='cp2025/23'||key==='fs2026/22')return gridFig(key+'①',false);
-    return '';
-  };
+  const from=fromMap&&stepsByPart[key+'/'+target]?.[2];
+  const returnTo=from?'#routes/'+routeIndex.get(from)[0]+'/'+from:null;
   const jump=(n,text)=>n?`<a class="go" href="${url}/${n}">${text}</a>`:'<span></span>';
   const grid=keys=>`<div class="numbers">${keys.map(n=>`<a href="${url}/${n}" aria-label="${label(pid,n)}">${number(index.get(n)[0][0])}</a>`).join('')}</div>`;
   const choose=()=>sections[pid]?sections[pid].map((text,s)=>text?`<h2>${s===8?'':sectionName[s]+'　'}${text}</h2>${grid(nums.filter(n=>n.startsWith(s+'-')))}`:'').join(''):`<h2>选题号看参考解法</h2>${grid(nums)}`;
   const next=trial===sampler.length?'#sample':'#sample/'+(trial+1);
-  const tag=trial?'第 '+trial+' 题 / '+sampler.length:label(pid,no);
-  const homeLink=trial?back('#sample','选题号'):origin?back('#choose/'+origin,'回到问法导图'):via?back('#method/'+via,methods[via].title):back(no?url:'#papers',no?nameOf(pid)+' · 换题号':'全部真题');
+  const tag=trial?'第 '+trial+' 题 / '+sampler.length:label(pid,no)+(target&&subset?.[target-1]?partSuffix(subset[target-1][0]):'');
+  const refBack=/^start([1-6])$/.test(returnFlow)?back('#start/'+returnFlow.slice(5),'回到六问'):/^sample(10|[1-9])$/.test(returnFlow)?back('#sample/'+returnFlow.slice(6),'回到十题'):null;
+  const homeLink=refBack?refBack:at?back('#map','找题型'):returnTo?back(returnTo,'回到解法图'):trial?back('#sample','选题号'):origin?back('#choose/'+origin,'回到问法导图'):via?back('#method/'+via,methods[via].title):back(no?url:'#papers',no?nameOf(pid)+' · 换题号':'全部真题');
   main.innerHTML=`<section class="narrow focus exam">
     ${homeLink}
+    ${at?`<div class="lineup">${warmup.map((_,j)=>`<a href="#start/${j+1}" aria-label="第 ${j+1} 问" ${at===j+1?'aria-current="step"':''}>${j+1}</a>`).join('')}</div>`:''}
     ${no?`<h1>${tag}${pdf(pid,subset[0][5],'原卷第 '+subset[0][5]+' 页')}</h1>
-      ${prompt?`<section class="statement">
-        <div class="tag"><b>${trial?nameOf(pid)+' · '+label(pid,no):'真题简述'}</b><button type="button" aria-expanded="true" aria-controls="full">遮住解法</button></div>
-        ${prompt.map((line,i)=>`<p>${math(line)}</p>${i?'':promptArt()}`).join('')}
-        ${first?`<details class="reveal hint"><summary>只看第一步</summary><p>${math(first)}。</p></details>`:''}
-      </section>`:''}
-      <div id="full">
-      ${plan?`<div class="plan"><b>${plan[1]}</b><p>${plan[2]}</p></div>`:''}
+      ${prompt?bigQuestions(key,subset,trial,practice,target,at):`<div id="full">
       ${subset.map(([part,id,title,lines,test,page])=>`<article class="example">
         <h2>${partSuffix(part)} ${esc(title)}${page!==subset[0][5]?pdf(pid,page,'第 '+page+' 页'):''}</h2>
         ${figure(pid+'/'+part,true)}
         ${work(lines)}${proof('检查',test)}
         <a class="go" href="${byId(id)}">${esc(topicAt(id).name)}${arrow}</a></article>`).join('')}
-      ${twin&&!trial?`<a class="swap" href="#paper/${twin}/practice">换道同类题${arrow}</a>`:''}
-      </div>
-      ${trial?`<div class="pager">
+      </div>`}
+      ${at?`<div class="pager">
+        <a class="go" href="${at>1?'#start/'+(at-1):'#map'}">${at>1?'‹ 上一问':'回首页'}</a>
+        <a class="go onward" href="${at<warmup.length?'#start/'+(at+1):'#sample'}">${at<warmup.length?'会了，下一问':'试做整道大题'}${arrow}</a></div>
+        <p class="note">从 14 份试卷的大题里，选了出现卷数最多的 6 类。先写在纸上。会的就跳过，卡住只看第一步。</p>`:
+        trial?`<div class="pager">
         <a class="go" href="${trial>1?'#sample/'+(trial-1):'#sample'}">${trial>1?'‹ 上一题':'选题号'}</a>
         <a class="go onward" href="${next}">${trial===sampler.length?'回到题单':'下一题 ›'}</a>
       </div>`:`<div class="pager">${jump(nums[i-1],'‹ 上一题')}<a class="go" href="${url}">选题号</a>${jump(nums[i+1],'下一题 ›')}</div>`}`:
@@ -485,21 +703,9 @@ function paper(pid,which,via,origin,practice,trial) {
        const parts=index.get(n);
        return link(url+'/'+n,`<span>${sections[pid]?label(pid,n):n}　${esc(plans[pid+'/'+n]?.[0]||parts[0][2])}${parts.length>1?`<small>${parts.length} 个小问</small>`:''}</span>`)
       }))}`}
-    <p class="note">${pid==='cp2025'?'收录第 1–28 题。':''}解法供参考。作图和开放题可以有其他正确答法。</p>
+    <p class="note">${!at&&prompt&&subset.some((_,j)=>numericAnswers[key+'/'+(j+1)]&&(!target||j+1===target))?'自动核对只看结果。过程和单位也要写全。':''}${pid==='cp2025'?'收录第 1–28 题。':''}解法供参考。作图和开放题可以有其他正确答法。</p>
   </section>`;
-  const cover=main.querySelector('.statement button');
-  if(cover){
-    const full=main.querySelector('#full');
-    const hint=main.querySelector('.statement .hint');
-    if(hint)hint.hidden=true;
-    cover.onclick=()=>{
-      full.hidden=!full.hidden;
-      if(hint){hint.open=false;hint.hidden=!full.hidden}
-      cover.textContent=full.hidden?'看分步解法':'遮住解法';
-      cover.setAttribute('aria-expanded',String(!full.hidden));
-    };
-    if(practice)cover.click();
-  }
+  coverWork();
 }
 
 
@@ -513,11 +719,14 @@ function render(){
   const q=via?null:raw && encodeURIComponentSafe(raw);
   resizeMap?.disconnect();
   resizeMap=null;
-  const section = ['paper','sample'].includes(route)?'papers':['choose','try'].includes(route)?'mind':['papers','mind'].includes(route) ? route : 'map';
+  const section = ['paper','sample','basic'].includes(route)?'papers':['choose','try','routes'].includes(route)?'mind':['papers','mind'].includes(route) ? route : 'map';
   nav.forEach(a=>a.hash==='#'+section ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   if(route==='quick' && /^[01]$/.test(i) && /^[0-5]$/.test(j)) quick(+i,+j);
+  else if(route==='basic') basicAt(i==='1'?1:0,/^[0-5]$/.test(j)?+j:0);
+  else if(route==='routes') routeMap(/^[0-5]$/.test(i)?+i:0,j);
+  else if(route==='start') startAt(/^[1-6]$/.test(i)?+i:1);
   else if(route==='sample') sampleAt(i);
-  else if(route==='paper' && Object.hasOwn(solutions,i)) paper(i,j,via,/^from-[0-5]$/.test(raw)?raw.at(-1):null,raw==='practice');
+  else if(route==='paper' && Object.hasOwn(solutions,i)) paper(i,j,via,/^from-[0-5]$/.test(raw)?raw.at(-1):null,raw==='practice'||/^ask-/.test(raw),null,Number(/^ask-([1-9])(?:-map|-start[1-6]|-sample(?:10|[1-9]))?$/.exec(raw)?.[1]||0),raw?.endsWith('-map'),0,raw?.split('-')[2]);
   else if(route==='try' && /^[0-5]$/.test(i)) transfer(+i);
   else if(route==='choose') chooseMap(/^[0-5]$/.test(i)?+i:0);
   else if(route==='method' && /^\d+$/.test(i) && methods[i]) method(i);

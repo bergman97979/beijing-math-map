@@ -370,3 +370,86 @@ summary{cursor:pointer}
 .short-note{color:var(--muted);font-size:17px;line-height:1.7;margin:0 0 20px}
 .library .starter{margin:0 0 22px}
 .pager .onward{background:#e6efff;border-radius:13px;padding:10px 20px}
+
+/* Choose one question, and reveal just the step you need. */
+.solve .sprig{padding:0 21px}
+.solve .sprig>summary{display:flex;flex-direction:column;padding:11px 26px 11px 0;list-style:none;position:relative}
+.solve .sprig>summary::-webkit-details-marker{display:none}
+.solve .sprig>summary:after{content:'＋';color:var(--blue);font-size:22px;font-weight:500;position:absolute;right:0;top:50%;transform:translateY(-50%)}
+.solve .sprig[open]>summary:after{content:'−'}
+.solve .sprig[open]{border-color:var(--wire);background:linear-gradient(100deg,var(--tint),white 120%)}
+.solve .sprig b{color:var(--ink);font-size:17px}
+.solve .sprig strong{margin:0;font-weight:650;font-size:18px}
+.solve .sprig>p{font-weight:500;font-size:16px;padding:6px 0;color:#385072}
+.solve .sprig .go{min-height:44px;line-height:1.5}
+.solve .sprig .go:hover{text-decoration:underline}
+.solve .sprig .more{border-top:1px solid #37507820;margin-bottom:4px}
+.solve .sprig .more summary,.exam .more summary{font-size:16px;color:#496282;line-height:1.55;padding:10px 0;font-weight:550}
+.solve.masked .sprig:not([open]) strong{display:none}
+.solve .trunk{align-self:center}
+.solve .forks{gap:12px}
+.solve .paths a{font-size:16px}
+.solve .sprig:after{top:-7px;bottom:-7px}
+.solve .sprig:first-child:after{top:50%}
+.solve .sprig:last-child:after{bottom:calc(50% - 3px)}
+.solve .trunk .cover{margin:17px 0 0}
+.solve .trunk h1{font-size:24px}
+.startpair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.library .startpair .swap{width:100%;margin:0;justify-content:center}
+.startpair .second{background:#e6eeff;color:#1b51ae}
+.statement.solo{border:none;background:none;padding:0;margin-bottom:12px}
+.exam .statement .more{margin-top:8px}
+.exam .statement .plan{margin:4px 0 0}
+.exam .statement .order>summary,.exam .statement .context>summary{padding-bottom:4px}
+.exam .attempt .hint p{font-size:17px;line-height:1.65;background:var(--tint);padding:13px 16px;margin:0 0 10px;border-radius:14px}
+.exam .attempt .hint a{font-size:15px;min-height:42px;border:0}
+.exam .attempt .ask{margin-top:0;font-weight:600}
+.attempt .check b{white-space:nowrap}
+.attempt .solution .more{border-top:1px solid var(--line)}
+.attempt .solution .more p{font-size:17px}
+.attempt .again{justify-content:center;gap:6px;color:#0a6f60}
+.basics .stem{white-space:pre-line}
+.entry{margin:0 0 14px}
+.exam .lineup{margin-top:12px}
+.entry .feedback:empty{padding:0}
+.entry input:focus{outline:3px solid #a9cafa}
+.statement p.before{font-size:16px;line-height:1.65;color:#304d72;background:#edf5ff;padding:10px 13px;border-radius:12px}
+.solve .sprig span.count{font-size:13px;color:#425879;display:block;margin-top:4px}
+.exam .attempt .ask{white-space:pre-line}
+.exam .statement .tag{flex-wrap:nowrap}
+.statement .tag button{flex-shrink:0}
+.statement .tag b{overflow-wrap:anywhere}
+.inputrow{display:flex;align-items:center;gap:8px;font-size:16px}
+.inputrow input{padding:9px 12px;border-radius:12px;border:1px solid #b9cde9;min-width:0;width:150px;min-height:45px;flex:0 1 auto}
+.inputrow button{flex:none;padding:7px 16px;min-height:45px;border-radius:12px;background:#e9f0ff;color:#194da6;border:none;font-weight:650}
+.inputrow button:hover,.inputrow button[aria-pressed=true]{background:#245bc7;color:white}
+.inputrow span{flex:none}
+.feedback:not(:empty){padding:12px 14px;font-size:16px;margin-top:10px;border-radius:12px;line-height:1.6}
+.feedback.ok a.go{min-height:36px;margin-top:8px;border:0;padding-top:3px}.feedback.ok{background:#e2f8ee;color:#0b5e43}
+.feedback.warn{background:#fff3d8;color:#743f0a}
+@media(max-width:800px){
+ .solve .sprig:first-child:after{top:-16px}
+ .solve .trunk h1{font-size:22px}
+ .solve .trunk .cover{margin:10px 0 0}
+ .solve .sprig{padding:0 14px}
+ .solve .sprig strong{font-size:16px}
+ .solve .sprig b{font-size:16px}
+ .solve .paths a{font-size:15px}
+ .solve .sprig>summary{padding-right:20px}
+ .modes a{font-size:15px;padding:10px 14px}
+ .startpair{gap:9px}
+ .startpair .swap{font-size:16px;padding:10px 8px}
+}
+@media(max-width:370px){
+ .solve .paths a{font-size:14px}
+ .modes a{padding-inline:10px}
+ .startpair .swap,.inputrow button{font-size:15px;padding-inline:9px}
+}
+
+.solve .sprig p.mini{border-left:3px solid var(--wire);padding:0 12px;margin:4px 0 8px}
+.solve .mini b{display:block;font-size:16px;margin-top:3px}
+.solve .sprig a.toTry{color:#096451;border-top:1px solid #37507825}
+.solve .count{padding-bottom:12px}
+.solve .sprig .more a{border-top:1px solid #37507820}
+.solve .sprig .more[open]{margin-bottom:12px}
+.solve .sprig .more[open]>summary{color:#194da6}
