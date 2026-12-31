@@ -384,3 +384,11 @@ function moreFig(key){
     txt(300,64,'中点',orange)+txt(160,131,'骑的时间不同，路程相等'));
   return '';
 }
+
+function shunyiGrid(){
+  return grid(21,12,({x,y,poly,rect,mark,P})=>
+   times(22,i=>txt(x(i),y(0)+15,i,pen,10))+times(12,i=>txt(x(0)-11,y(i+1)+4,i+1,pen,10))+
+   poly([[1,5],[1,8],[5,5]],bg)+mark(1,5,'A',-7,13)+rect(7,4,6,4,bg,blue)+
+   draw('M'+P(18,10)+'H'+x(21),'none',blue,3)+mark(18,10,'E',-3,-6)+mark(21,10,'F',0,-6)+
+   draw('M'+P(16,8)+'V'+y(10)+'l-4 6m4-6 4 6','none',pen,1.6)+txt(x(16),y(10)-6,'北',pen,12));
+}

@@ -390,6 +390,7 @@ function library(id) {
   const years=[...new Set(all.map(pid=>papers[pid].year))];
   const options=arr=>arr.map(v=>`<option>${v}</option>`).join('');
   main.innerHTML=`<section class="narrow library focus"><h1>北京六年级数学真题</h1>
+    <a class="swap starter" href="#sample/1">先试 10 道大题${arrow}</a>
     <div class="filters">
       <select aria-label="选择地区"><option value="">全部地区</option>${options(districts)}</select>
       <select aria-label="选择年份"><option value="">全部年份</option>${options(years)}</select>
@@ -417,7 +418,24 @@ function big(pid,n){
   if(sections[pid])return ['作图','解决问题'].includes(sections[pid][s]);
   return +n>=firstBig[pid];
 }
-function paper(pid,which,via,origin,practice) {
+function shortList(){
+  main.innerHTML=`<section class="narrow focus exam">
+    ${back('#papers','全部真题')}
+    <h1>先试 10 道大题</h1>
+    <p class="short-note">每题先说第一步。拿不准就看提示。写完再对答案，会的可以跳过。</p>
+    ${rows(sampler.map(([id,text],i)=>{
+      const [pid,no]=id.split('/');
+      return link('#sample/'+(i+1),`<span>${i+1}　${text}<small>${nameOf(pid)} · ${label(pid,no)}</small></span>`);
+    }))}
+  </section>`;
+}
+function sampleAt(n){
+  if(!/^(10|[1-9])$/.test(n))return shortList();
+  const [pid,no]=sampler[n-1][0].split('/');
+  paper(pid,no,null,null,true,+n);
+}
+
+function paper(pid,which,via,origin,practice,trial) {
   const index=byNumber[pid],nums=[...index.keys()],i=nums.indexOf(which);
   const no=nums[i],subset=index.get(no),url='#paper/'+pid;
   const key=pid+'/'+no,plan=plans[key],prompt=questions[key];
@@ -426,6 +444,8 @@ function paper(pid,which,via,origin,practice) {
   const related=pair?.slice(1);
   const twin=related && related[(related.indexOf(key)+1)%related.length];
   const promptArt=()=>{
+    if(key==='sy2026/25')return shunyiGrid();
+    if(key==='sy2026/28')return candle();
     if(key==='cp2025/28'||key==='cp2026/28')return twoCharts(pid==='cp2026',false);
     if(key==='cp2025/23'||key==='fs2026/22')return gridFig(key+'①',false);
     return '';
@@ -433,12 +453,14 @@ function paper(pid,which,via,origin,practice) {
   const jump=(n,text)=>n?`<a class="go" href="${url}/${n}">${text}</a>`:'<span></span>';
   const grid=keys=>`<div class="numbers">${keys.map(n=>`<a href="${url}/${n}" aria-label="${label(pid,n)}">${number(index.get(n)[0][0])}</a>`).join('')}</div>`;
   const choose=()=>sections[pid]?sections[pid].map((text,s)=>text?`<h2>${s===8?'':sectionName[s]+'　'}${text}</h2>${grid(nums.filter(n=>n.startsWith(s+'-')))}`:'').join(''):`<h2>选题号看参考解法</h2>${grid(nums)}`;
-  const homeLink=origin?back('#choose/'+origin,'回到问法导图'):via?back('#method/'+via,methods[via].title):back(no?url:'#papers',no?nameOf(pid)+' · 换题号':'全部真题');
+  const next=trial===sampler.length?'#sample':'#sample/'+(trial+1);
+  const tag=trial?'第 '+trial+' 题 / '+sampler.length:label(pid,no);
+  const homeLink=trial?back('#sample','选题号'):origin?back('#choose/'+origin,'回到问法导图'):via?back('#method/'+via,methods[via].title):back(no?url:'#papers',no?nameOf(pid)+' · 换题号':'全部真题');
   main.innerHTML=`<section class="narrow focus exam">
     ${homeLink}
-    ${no?`<h1>${label(pid,no)}${pdf(pid,subset[0][5],'原卷第 '+subset[0][5]+' 页')}</h1>
+    ${no?`<h1>${tag}${pdf(pid,subset[0][5],'原卷第 '+subset[0][5]+' 页')}</h1>
       ${prompt?`<section class="statement">
-        <div class="tag"><b>真题简述</b><button type="button" aria-expanded="true" aria-controls="full">遮住解法</button></div>
+        <div class="tag"><b>${trial?nameOf(pid)+' · '+label(pid,no):'真题简述'}</b><button type="button" aria-expanded="true" aria-controls="full">遮住解法</button></div>
         ${prompt.map((line,i)=>`<p>${math(line)}</p>${i?'':promptArt()}`).join('')}
         ${first?`<details class="reveal hint"><summary>只看第一步</summary><p>${math(first)}。</p></details>`:''}
       </section>`:''}
@@ -449,9 +471,12 @@ function paper(pid,which,via,origin,practice) {
         ${figure(pid+'/'+part,true)}
         ${work(lines)}${proof('检查',test)}
         <a class="go" href="${byId(id)}">${esc(topicAt(id).name)}${arrow}</a></article>`).join('')}
-      ${twin?`<a class="swap" href="#paper/${twin}/practice">换道同类题${arrow}</a>`:''}
+      ${twin&&!trial?`<a class="swap" href="#paper/${twin}/practice">换道同类题${arrow}</a>`:''}
       </div>
-      <div class="pager">${jump(nums[i-1],'‹ 上一题')}<a class="go" href="${url}">选题号</a>${jump(nums[i+1],'下一题 ›')}</div>`:
+      ${trial?`<div class="pager">
+        <a class="go" href="${trial>1?'#sample/'+(trial-1):'#sample'}">${trial>1?'‹ 上一题':'选题号'}</a>
+        <a class="go onward" href="${next}">${trial===sampler.length?'回到题单':'下一题 ›'}</a>
+      </div>`:`<div class="pager">${jump(nums[i-1],'‹ 上一题')}<a class="go" href="${url}">选题号</a>${jump(nums[i+1],'下一题 ›')}</div>`}`:
       `<h1>${nameOf(pid)}${pdf(pid,1,'打开原卷')}</h1>
       ${sections[pid]?'<a class="go" href="#big/'+pid+'">直接看大题 ↓</a>':''}
       ${choose()}
@@ -488,9 +513,10 @@ function render(){
   const q=via?null:raw && encodeURIComponentSafe(raw);
   resizeMap?.disconnect();
   resizeMap=null;
-  const section = route==='paper'?'papers':['choose','try'].includes(route)?'mind':['papers','mind'].includes(route) ? route : 'map';
+  const section = ['paper','sample'].includes(route)?'papers':['choose','try'].includes(route)?'mind':['papers','mind'].includes(route) ? route : 'map';
   nav.forEach(a=>a.hash==='#'+section ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   if(route==='quick' && /^[01]$/.test(i) && /^[0-5]$/.test(j)) quick(+i,+j);
+  else if(route==='sample') sampleAt(i);
   else if(route==='paper' && Object.hasOwn(solutions,i)) paper(i,j,via,/^from-[0-5]$/.test(raw)?raw.at(-1):null,raw==='practice');
   else if(route==='try' && /^[0-5]$/.test(i)) transfer(+i);
   else if(route==='choose') chooseMap(/^[0-5]$/.test(i)?+i:0);

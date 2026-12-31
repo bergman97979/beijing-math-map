@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[1]
 def read(name):
     return (root / name).read_text(encoding='utf8')
 
-html = read('index.html').replace('?v=14', '')
+html = read('index.html').replace('?v=15', '')
 for name in ['app.js', 'data.js', 'methods.js', 'lessons.js', 'solutions.js', 'diagrams.js', 'choices.js','questions.js']:
     html = html.replace(f'<script src="{name}"></script>', '<script>' + read(name) + '</script>')
 html = html.replace('<link rel="manifest" href="manifest.webmanifest">', '')

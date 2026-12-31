@@ -366,3 +366,7 @@ summary{cursor:pointer}
 .statement button[aria-expanded=true]{background:#edf3ff;color:var(--blue)}
 @media(max-width:540px){.statement{padding:13px 16px 16px;font-size:17px}.statement button{padding:8px 12px}}
 .statement .hint{margin-top:15px}.statement .hint p{margin:0 0 10px}.statement .hint:not([hidden]){margin-bottom:-12px}
+
+.short-note{color:var(--muted);font-size:17px;line-height:1.7;margin:0 0 20px}
+.library .starter{margin:0 0 22px}
+.pager .onward{background:#e6efff;border-radius:13px;padding:10px 20px}
