@@ -92,6 +92,8 @@ const specialCases={
  '5.5':[[/第.{1,4}[幅项个排]/,'先数第一幅，再数每次多几个','如果每次增加一样多，第 n 幅有第一幅的数量加上（n−1）次新增量。'],[/表|发现|探究|问题/,'先看相等的数，再找最大、最小值','每条发现配一组数据。要提出新问题，可以保留条件，换一个要研究的量。']]
 };
 function guideFor(id,key){
+  const picked=findFocus(key,id);
+  if(picked?.[0]===id)return picked.slice(2);
   const match=specialCases[id]?.find(([re])=>re.test(key));
   if(match)return match.slice(1);
   if(!key)return null;
