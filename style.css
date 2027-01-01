@@ -538,3 +538,15 @@ summary:focus-visible{outline:3px solid #5990ff;outline-offset:3px}
 .branch .arm.picked .hub {border-color:var(--blue);box-shadow:0 0 0 3px #235ad619}
 .branch .arm.picked .bud {border-color:var(--wire)}
 .overview .bud:focus-visible,.overview .hub:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+.product{padding:18px 22px;background:#eef5ff;border-radius:20px;text-align:center}
+.product p{font-weight:600;color:#435c84;font-size:16px}
+.factors{display:flex;align-items:center;gap:8px;margin:14px auto 18px;max-width:460px}
+.factors button{border:1px solid #aabfe0;border-radius:14px;background:white;font-size:19px;font-weight:700;flex:1;min-width:0;padding:11px 0}
+.factors button[aria-pressed=true]{background:#2059b6;color:white;border-color:#2059b6}
+.factors span{font-size:19px;font-weight:600;color:#566e92}
+.product strong{display:block;color:#16408c;font-size:23px;line-height:1.55}
+.product small{display:block;font-size:16px;color:#405879;line-height:1.55;margin-top:6px}
+.fact .product{margin-top:8px}
+@media(max-width:520px){.product{padding:14px 10px}.factors{gap:4px}.factors button{font-size:16px}.product strong{font-size:20px}.product small{font-size:15px}}
+.product label{display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;color:#385982;margin:0 auto 13px}.product select{background:white;border:1px solid #9eb6d8;border-radius:11px;padding:9px 11px;color:#16408c;font-weight:650;min-height:44px}

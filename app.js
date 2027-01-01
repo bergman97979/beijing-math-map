@@ -516,7 +516,7 @@ function home() {
     }
     const items=prioritize(candidates);
     results.innerHTML = items.length ? rows(items.slice(0,5))+(items.length>5?`<details class="more"><summary>更多相关题型</summary>${rows(items.slice(5))}</details>`:'')
-      : '<p role="status">试试更短的词，比如“水深”或“路程”。</p><a class="back" href="#mind">从导图里找</a>';
+      : '<p role="status">再加一个条件。比如“占总数的几分之几”或“每份一样多”。</p><a class="back" href="#mind">从导图里找</a>';
   }
   try { if(location.hash.startsWith('#search/')) input.value=decodeURIComponent(location.hash.slice(8)); } catch {}
   input.oninput=filter;
@@ -562,8 +562,9 @@ function method(i) {
   main.innerHTML=`<section class="narrow focus t${[1,5,2,0,4,3][i]}">
     ${back('#map','一招解多题')}
     <h1>${sketch(i)}${t.title}</h1>
-    <div class="rule"><div>${t.cue}</div><strong>${t.rule}</strong></div>
-    <h2>先口头列式，再揭开答案</h2>
+    ${+i===0?productView('1.0',true):`<div class="rule"><div>${t.cue}</div><strong>${t.rule}</strong></div>`}
+    <h2 class="modelQuestion">${+i===0?'这三题都在求整体':'先口头列式，再揭开答案'}</h2>
+    <div class="relatedFact"></div><div class="wholeCases">
     ${t.cases.map(([tag,q,a,id],n)=>{
       const x=lessons[id], [pid,no]=x?[x.paper,x.no]:id.split('/');
       return `<article class="example">
@@ -573,7 +574,7 @@ function method(i) {
           <p class="equation">${math(a)}</p>
           <a class="go" href="${pathTo(id,i)}">看完整解法${arrow}</a>
         </details></article>`}).join('')}
-    ${proof('检查',t.check)}
+    ${proof('检查',t.check)}</div>
   </section>`;
 }
 
@@ -667,10 +668,11 @@ function topic(i,j,query,fromMind=false,via) {
       if(tag!==id||pid===x.paper&&no===actual&&(!partSuffix(part)||x.no.endsWith(partSuffix(part))))return [];
       return [link(partURL(ref),`<span>${esc(title)}<small>${partName(ref)} · ${esc(ways[ref][0])}</small></span>`)];
     })));
-  const from=via?back('#method/'+via,methods[via].title):fromMind?back('#mind/'+i,g.name+'导图'):query?back('#search/'+query,'搜索结果'):back('#group/'+i,g.name);
+  const model=location.hash.split('/')[4];
+  const from=via?back('#method/'+via+(via==='0'&&/^[1-6]$/.test(model)?'/'+model:''),methods[via].title):fromMind?back('#mind/'+i,g.name+'导图'):query?back('#search/'+query,'搜索结果'):back('#group/'+i,g.name);
   const prompt=figure(id,false),answer=id==='3.8'?figure('cp2025/14①',true):figure(id,true);
   const guide=guideFor(id,key);
-  const options=focusRules.filter(r=>r[0]===id && (!key || r!==findFocus(key,id)));
+  const options=browseRules.filter(r=>r[0]===id && (!key || r!==findFocus(key,id)));
   const hints=options.length?`<div class="extra-tips">${options.map(([,,title,tip])=>`<details><summary>${esc(title)}</summary><p>${math(tip)}</p></details>`).join('')}</div>`:'';
   const general=`<div class="method">${t.lines.map(line=>`<p>${math(line)}</p>`).join('')}
       ${t.extra?`<h3>${esc(t.extra)}</h3>${t.detail.map(s=>`<p>${math(s)}</p>`).join('')}`:''}
@@ -679,6 +681,7 @@ function topic(i,j,query,fromMind=false,via) {
     ${from}
     ${trail(id,true)}<h1>${esc(t.name)}</h1>
     <div class="rule"><div>${esc(guide?guide[0]:firstMoves[i][j])}</div><strong>${math(guide?guide[1]:coreSteps[i][j])}</strong></div>
+    ${productView(id)}
     ${guide||query?`<details class="more sheet" ${showMore?'open':''}><summary>看这类题的解法</summary>${general}</details>`:''}
     <article class="example lesson">
       <div class="tag"><b>真题简述</b>${nameOf(x.paper)} · ${id==="3.8"?labelOf(x).replace("①",""):labelOf(x)}${pdf(x.paper,x.page)}</div>
@@ -1062,6 +1065,12 @@ function render(){
   else if(route==='group' && /^\d+$/.test(i) && groups[i]) group(i);
   else if(route==='topic' && /^\d+$/.test(i) && /^\d+$/.test(j) && groups[i]?.topics[j]) topic(i,j,q,false,via);
   else home();
+  wireProducts();
+  if(route==='method'&&i==='0'&&/^[1-6]$/.test(j)){
+    const menu=main.querySelector('.product select');
+    menu.value=j;
+    menu.onchange();
+  }
   document.title=main.querySelector('h1').textContent.trim()+' · 开卷数学';
   window.scrollTo(0,0);
   main.focus({preventScroll:true});

@@ -4,13 +4,13 @@ const firstMoves = [
   ['圈出“占谁的”，把它看作 1','相差的量 ÷ 比字后面的量','先算剩下或变成原来的几倍','几折就付原价的十分之几','按优惠顺序，一步一算','利息＝本金 × 利率 × 存期','先写成除法，再换形式'],
   ['已知量除以对应份数，求一份','化简比同乘除，解比例交叉乘','看商一定，还是积一定','图上距离和实际距离先同单位','每段用时＝路程 ÷ 速度','迎面看速度和，追赶看速度差','选两个天数的公倍数作总份数','在变价处切开，只算这一段','把两种总价分别写出来','总量 ÷ 每份，再看余数','先假设全买便宜的'],
   ['两短边的和要大于最长边','找一组垂直的底和高','沿边走求周长，铺满求面积','先求整圆，再看占几分之几','先找观察点，数对先列后行','标出关键点，再逐点移动','长度乘倍数，面积乘两次','先找角的总和，再减或分','添一条线，拆开或补齐'],
-  ['底面积 × 高，圆锥再除以 3','把侧面展开，数清几个底','先画出要算的面','量里面，找有效水深','先看是否溢出，再算排水量','选定一面，想象折起来','先看占几格，再看叠几层','切开多两面，贴合少两面'],
+  ['底面积 × 高，圆锥再除以 3','把侧面展开，数清几个底','先画出要算的面','量里面，找有效水深','先看是否溢出，再算排水量','选定一面，想象折起来','连视线，或看各列最高层','新露几面，原来少几面'],
   ['同一类的数量和占比要配对','比多少、看变化、看占比','先算总量，再除以总份数','说结论，写数据，讲原因','先数所有等可能的结果','画前几项，数每次新增多少','找一轮有几项，再看余数','推翻“一定”，找一个反例','先看图例，再比较相邻两点']
 ];
 
 // Every case points to a real worked example or a numbered question.
 const methods=[
- {title:'求原来的总数',hint:'部分 ÷ 对应分率',cue:'知道一部分，也知道它占全部的百分之几。',rule:'部分量 ÷ 对应分率 ＝ 整体量',
+ {title:'一个乘法',hint:'七类题，换着求',cue:'知道一部分，也知道它占全部的百分之几。',rule:'部分量 ÷ 对应分率 ＝ 整体量',
   check:'说一遍“谁是谁的百分之几”。从整体求部分才用乘法。',links:['1.0','1.2','5.0'],
   cases:[
    ['健走目标','3600 步是目标的 60%。目标是多少步？','3600 ÷ 60% ＝ 6000（步）','1.0'],
@@ -98,7 +98,7 @@ function guideFor(id,key){
   if(match)return match.slice(1);
   if(!key)return null;
   const [i,j]=id.split('.');
-  return ['先想这一步',firstMoves[i][j]];
+  return [firstMoves[i][j],coreSteps[i][j]];
 }
 
 
@@ -188,3 +188,62 @@ const sampler=[
  ['sy2026/28','蜡烛实验'],
  ['cp2026/30','公交站牌']
 ];
+
+// Same multiplication fact in different contexts. Only one unknown is highlighted.
+const products=[
+  [['1.0','5.0'],['整体','占比','部分'],['全部有多少？','占百分之几？','这部分有多少？'],['部分和占比必须说的是同一类。','分母用总数。求百分数时别漏 %。','先看占谁的，再用它乘占比。']],
+  [['2.9','2.0','5.2'],['每份','份数','总量'],['平均每份多少？','能分几份？','合起来多少？'],['按比分配，先把各项份数加起来。','只能分完整份时，舍去余数。','每份的单位要一样。']],
+  [['2.4'],['速度','时间','路程'],['每小时走多远？','走了多久？','一共走多远？'],['平均速度用总路程除以总时间。','千米每小时配小时。','分段走，各段路程相加。']],
+  [['1.3'],['原价','折扣','实付'],['原价多少？','打几折？','现在付多少？'],['给省下的钱时，除以（1−折扣）。','0.8 就是八折。','八五折就乘 0.85。']],
+  [['2.6'],['效率','时间','完成量'],['每天做多少？','做了几天？','共做多少？'],['没给总量时，可以把全部看作1。','一起做，先把效率相加。','谁在做、做了多久，分段看。']],
+  [['4.3','4.4'],['底面积','水深','水量'],['底面多大？','水有多深？','水有多少？'],['直筒容器里只有水，长度单位先统一。','排水时，用排开体积除以底面积求水位升高。','只装水时用水深。排水时用水位升高量求排开的体积。']],
+  [['2.3'],['实距','比例尺','图距'],['实际多远？','比例尺是多少？','图上画多长？'],['实距指实际距离。最后按题目要求换单位。','图上和实际先换成同一单位。','图距指图上距离。先把实际距离换成相同单位。']]
+];
+const familyNames=['部分和整体','份数和总量','速度和路程','打折','合作做事','直筒装水','比例尺'];
+function productView(id,short=false){
+ const p=products.find(r=>r[0].includes(id));
+ if(!p)return '';
+ const initial=short?[0,0,1,1,2,2,1][products.indexOf(p)]:({'5.0':0,'1.3':1,'4.3':1,'4.4':2,'2.4':1,'2.6':1})[id]??0;
+ const [,labels,questions]=p;
+ const block=`<div class="product" data-model="${products.indexOf(p)}">
+  ${short?`<label>换种题 <select aria-label="换种题">${familyNames.map((name,k)=>`<option value="${k}" ${products[k]===p?'selected':''}>${name}</option>`).join('')}</select></label>`:''}
+  <p>点要求的量。求积用乘，求因数用除。</p>
+  <div class="factors" role="group" aria-label="选择要求的量">${labels.map((name,j)=>`${j?'<span>'+(j===1?'×':'＝')+'</span>':''}<button type="button" data-pos="${j}" aria-pressed="${j===initial}" aria-label="${name}，${questions[j]}">${name}</button>`).join('')}</div>
+  <div aria-live="polite">${productLine(p,initial)}</div></div>`;
+ return short?block:`<details class="more sheet fact"><summary>换个空，怎么算？</summary>${block}</details>`;
+}
+function productLine([,names,,checks],j){
+ const [a,b,c]=names,formula=[c+' ÷ '+b,c+' ÷ '+a,a+' × '+b][j];
+ return `<strong>${names[j]} ＝ ${formula}</strong><small>${checks[j]}</small>`;
+}
+function wireProducts(){
+ for(const box of document.querySelectorAll('.product')){
+  const chooser=box.querySelector('select');
+  if(chooser)chooser.onchange=()=>{
+   const k=+chooser.value;
+   history.replaceState(null,'','#method/0'+(k?'/'+k:''));
+   box.outerHTML=productView(products[k][0][0],true);
+   wireProducts();
+   document.querySelector('.product select')?.focus({preventScroll:true});
+   const h=main.querySelector('.modelQuestion');
+   if(h){h.textContent=k?'试算真题中的一步':'这三题都在求整体';main.querySelector('.wholeCases').hidden=!!k;main.querySelector('.relatedFact').innerHTML=k?relationExample(k):'';}
+  };
+  const buttons=box.querySelectorAll('button');
+  for(const button of buttons)button.onclick=()=>{
+   buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+   box.querySelector('[aria-live]').innerHTML=productLine(products[+box.dataset.model],+button.dataset.pos);
+  };
+ }
+}
+function relationExample(k){
+ const [id,label,ask,lines]=[
+  null,
+  ['2.0','按比分水','90 亿立方米的水按 30∶11∶4 分。最后一项有多少？',['一共 30＋11＋4＝45 份。','每份 90÷45＝2（亿立方米）。','最后一项 2×4＝8（亿立方米）。']],
+  ['2.4','坐车要多久','两站相距 180 千米，每小时走 90 千米。这一段要多久？',['时间＝路程÷速度。','180÷90＝2（小时）。']],
+  ['1.3','电影票打几折','每张原价 68 元，三张共付 163.2 元。打了几折？',['先算三张的原价。68×3＝204（元）。','163.2÷204＝0.8，打八折。']],
+  ['2.6','修路','把路分成 24 份，甲 8 天修完。甲先修 2 天，修了几份？',['每天修 24÷8＝3（份）。','两天修 3×2＝6（份）。']],
+  ['4.4','水位上升','圆柱杯内直径 6 厘米。玻璃珠全浸入，水深从 10 厘米涨到 12 厘米，没有溢出。珠子总体积多大？',['半径为 6÷2＝3（厘米）。','水升高 12−10＝2（厘米）。','用底面积乘上升量。π×3²×2＝18π（立方厘米）。']],
+  ['2.3','读地图','图上 10 厘米代表实际 30 千米。比例尺是多少？',['30 千米＝3000000 厘米。','10∶3000000＝1∶300000。']]
+ ][k], x=lessons[id];
+ return `<article class="example"><div class="tag"><b>${label}</b>${nameOf(x.paper)} · ${labelOf(x)} · 取其中一步</div><p>${ask}</p><details class="reveal"><summary>看算式</summary>${lines.map(t=>`<p class="equation">${math(t)}</p>`).join('')}<a class="go" href="${pathTo(id,0)+'/'+k}">看完整解法${arrow}</a></details></article>`;
+}
