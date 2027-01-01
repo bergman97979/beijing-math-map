@@ -469,23 +469,25 @@ function home() {
       results.innerHTML=`<div class="switch"><button aria-pressed="${!all}">一招解多题</button><button aria-pressed="${all}">全部题型</button></div>
       <div class="tiles">${(all?groups:methods).map((t,i)=>`<a class="tile t${all?i:[1,5,2,0,4,3][i]}" href="#${all?'group':'method'}/${i}">
       ${all?picture(i):sketch(i)}<strong>${esc(t.name||t.title)}</strong><small>${esc(t.hint)}</small></a>`).join('')}</div>
-      ${all?'':`<a href="#start/1" class="challenge">先试 6 个常考小问${arrow}</a>`}`;
+      <div class="practice-links"><a class="recall" href="#cards">12 张解题卡${arrow}</a>${all?'':`<a href="#start/1" class="challenge">先试 6 个常考小问${arrow}</a>`}</div>`;
       results.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{main.dataset.view=i?'all':'short';filter();results.querySelectorAll('button')[i].focus({preventScroll:true})});
       return;
     }
     const hits = [];
     // A paper and number can bypass a topic search.
-    const area=paperOrder.filter(pid=>key.includes(papers[pid].district));
+    // District names can also be places mentioned in an arithmetic question.
+    const paperKey=key.length<=14||/第\d+题|毕业卷|期末卷/.test(key)?key:'';
+    const area=paperOrder.filter(pid=>paperKey.includes(papers[pid].district));
     const yr=key.match(/20[12]\d/)?.[0];
     const request=q.normalize('NFKC').replace(/20[12]\d年?/g,'').trim().match(/(?:第)?(\d{1,2})(?:题|$)/)?.[1];
-    const extraPapers=paperResults(key,yr,request);
+    const extraPapers=paperResults(paperKey,yr,request);
     if(extraPapers.length){results.innerHTML=rows(extraPapers);return}
     const direct=area.filter(pid=>!yr||String(papers[pid].year)===yr).flatMap(pid=>answerMatches(pid,q,request));
     if(direct.length){results.innerHTML=rows(direct);return}
     if(!area.length && yr && /^20[12]\d年?$/.test(key)){
       results.innerHTML=rows(paperOrder.filter(pid=>String(papers[pid].year)===yr).map(pid=>link('#paper/'+pid,nameOf(pid)+' · '+stamp(pid))).concat(Object.entries(practicePapers).filter(([,p])=>String(p.yr)===yr).map(([k,p])=>link('#review/'+k,esc(p.title))),link('#papers','看全部原卷')));return
     }
-    const place=Object.keys(papers).find(pid=>key.includes(papers[pid].district)&&(!yr||String(papers[pid].year)===yr));
+    const place=Object.keys(papers).find(pid=>paperKey.includes(papers[pid].district)&&(!yr||String(papers[pid].year)===yr));
     if(place&&request){
       results.innerHTML=rows([`<a class="row" href="${esc(papers[place].url)}" target="_blank" rel="noopener">${nameOf(place)} · 这道题暂未收录解法，查看原卷${external}</a>`]);return
     }
@@ -681,6 +683,7 @@ function topic(i,j,query,fromMind=false,via) {
     ${from}
     ${trail(id,true)}<h1>${esc(t.name)}</h1>
     <div class="rule"><div>${esc(guide?guide[0]:firstMoves[i][j])}</div><strong>${math(guide?guide[1]:coreSteps[i][j])}</strong></div>
+    ${cardForTopic(id)}
     ${productView(id)}
     ${guide||query?`<details class="more sheet" ${showMore?'open':''}><summary>看这类题的解法</summary>${general}</details>`:''}
     <article class="example lesson">
@@ -1041,9 +1044,10 @@ function render(){
   const q=via?null:raw && encodeURIComponentSafe(raw);
   resizeMap?.disconnect();
   resizeMap=null;
-  const section = ['paper','sample','basic','review'].includes(route)?'papers':['choose','try','routes'].includes(route)?'mind':['papers','mind'].includes(route) ? route : 'map';
+  const section = ['paper','sample','basic','review'].includes(route)?'papers':['choose','try','routes','cards'].includes(route)?'mind':['papers','mind'].includes(route) ? route : 'map';
   nav.forEach(a=>a.hash==='#'+section ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   if(route==='quick' && /^[01]$/.test(i) && /^[0-5]$/.test(j)) quick(+i,+j);
+  else if(route==='cards') showCard(i,j);
   else if(route==='case' && /^[1-9][0-9]?$/.test(i)&&patterns[+i-1]) showPattern(+i);
   else if(route==='basic') basicAt(i==='1'?1:0,/^[0-5]$/.test(j)?+j:0);
   else if(route==='routes') routeMap(/^[0-5]$/.test(i)?+i:0,j);

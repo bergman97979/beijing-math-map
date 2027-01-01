@@ -550,3 +550,58 @@ summary:focus-visible{outline:3px solid #5990ff;outline-offset:3px}
 .fact .product{margin-top:8px}
 @media(max-width:520px){.product{padding:14px 10px}.factors{gap:4px}.factors button{font-size:16px}.product strong{font-size:20px}.product small{font-size:15px}}
 .product label{display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;color:#385982;margin:0 auto 13px}.product select{background:white;border:1px solid #9eb6d8;border-radius:11px;padding:9px 11px;color:#16408c;font-weight:650;min-height:44px}
+
+/* One decision per branch, followed by a worked paper question. */
+.practice-links,.card-foot,.recall,.card-samples,.deck-fork a{display:flex;align-items:center}
+.practice-links{justify-content:center;gap:24px;flex-wrap:wrap;margin-top:14px}
+.practice-links a,.recall{color:var(--blue);font-weight:650;min-height:44px;font-size:16px;margin:0}
+.recall{gap:4px;width:fit-content}
+.recall svg,.deck-fork svg{width:17px}
+.recall:hover,.card-samples a:hover{text-decoration:underline;text-underline-offset:4px}
+.deck h1{font-size:30px;text-align:center;margin:30px auto 22px}
+.deck-tree{display:grid;grid-template-columns:1fr 1fr;gap:30px 36px;max-width:900px;margin:auto}
+.deck-fork{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:28px;position:relative}
+.deck-fork h2{font-size:18px;padding:14px 10px;text-align:center;border-radius:16px;background:var(--tint);line-height:1.5;text-wrap:balance}
+.deck-fork>div{display:grid;gap:9px;position:relative}
+.deck-fork>div:before,.deck-fork>div:after,.deck-fork a:before{content:"";position:absolute;border:solid #a6bde1;pointer-events:none}
+.deck-fork>div:before{left:-14px;top:33px;bottom:33px;border-width:0 0 0 2px}
+.deck-fork>div:after{left:-28px;top:50%;width:14px;border-width:2px 0 0}
+.deck-fork a:before{left:-15px;top:calc(50% - 1px);width:14px;border-width:2px 0 0}
+.deck-fork a{background:white;border:1px solid #d4def0;border-radius:14px;position:relative;min-height:66px;padding:8px 10px;gap:10px;font-size:17px;font-weight:700}
+.deck-fork a:hover{border-color:var(--blue)}
+.deck-fork small{display:block;font-weight:500;font-size:14px;line-height:1.45;margin-top:2px}
+.deck-fork svg{margin-left:auto;color:var(--muted)}
+.deck-fork b,.recall-page h1 b{background:var(--tint);border-radius:11px;padding:7px;font-size:15px;font-variant-numeric:tabular-nums}
+.recall-page h1 b{font-size:19px;padding:8px 10px}
+.card-check,.card-notes p{line-height:1.7;font-size:17px;margin:10px 0}
+.card-check{padding:0 6px}
+.card-notes{border-bottom:1px solid var(--line);padding:0 6px}
+.card-notes summary{color:var(--blue);font-weight:650;line-height:1.6;padding:9px 0}
+.card-notes b{color:var(--muted);margin-right:10px}
+.card-samples{gap:7px;flex-wrap:wrap;margin-bottom:17px}
+.card-samples a{border-radius:12px;font-size:15px;font-weight:600;border:1px solid #d0ddf3;background:white;padding:9px 12px}
+.card-samples [aria-current]{background:var(--blue);color:white;border-color:var(--blue)}
+.recall-page h2{font-size:18px;margin:19px 0 11px}
+.card-foot{justify-content:space-between}
+@media(max-width:920px){.deck-tree{grid-template-columns:1fr;max-width:540px;gap:20px}}
+@media(max-width:520px){
+ .deck h1{font-size:24px;margin:24px auto 20px}
+ .modes a{font-size:14px;padding:11px 7px;white-space:nowrap}
+ .deck-fork{grid-template-columns:68px 1fr;gap:20px}
+ .deck-fork h2{font-size:16px;padding:14px 7px}
+ .deck-fork>div:before,.deck-fork a:before{left:-10px}
+ .deck-fork a:before,.deck-fork>div:after{width:10px}
+ .deck-fork>div:after{left:-20px}
+ .deck-fork a{font-size:16px;gap:7px;padding:8px}
+ .deck-fork small{font-size:13px}
+ .practice-links{gap:12px;margin-top:10px}
+ .practice-links a{font-size:15px}
+ .card-samples a{font-size:14px;padding:10px}
+ .card-check,.card-notes p{font-size:16px}
+}
+@media(max-width:365px){
+ .modes a{font-size:13px;padding-inline:5px}
+ .deck-fork a svg{display:none}
+ .practice-links{gap:4px}
+ .practice-links a{font-size:14px}
+}
