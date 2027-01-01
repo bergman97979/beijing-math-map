@@ -49,6 +49,25 @@ function jointExample(id){
     ${proof('检查',fraction?'把 3/4 乘 11/21，结果是 11/28。':'第一件赚了 20 元，第二件亏了 30 元。合起来亏 10 元。')}</details>
   </details>`;
 }
+// A small set of two-step examples doubles as practice in picking the next card.
+function nextCardExample(id){
+  const row={
+    '0.4':['dc23',4,'有分数也有小数，怎样凑整？','先换成同一种写法，再提相同乘数。'],
+    '0.5':['dc23',4,'提不出相同乘数怎么办？','先把分数和小数换成同一种写法。'],
+    '1.6':['cy21',9,'两条带子有一段一样长','把相同的一段看成 1，再用部分除以分率。'],
+    '1.0':['cy21',16,'求发芽数，还要补图','先求这一类的粒数，再求发芽数。最后补条形图。'],
+    '5.0':['dc23',17,'怎样从一个季度算出另一个季度？','同一个季度配成一对。先求总量，再求另一季的销量。'],
+    '5.3':['cy21',17,'发芽多，发芽率就高吗？','每一类都除以自己的总数，再比较。'],
+    '3.2':['dc23',9,'圆翻到另一边，先画什么？','先翻圆心，半径不变。'],
+    '3.5':['dc23',9,'圆翻到另一边，半径变吗？','两边的圆心到轴一样远。再用原半径画圆。'],
+    '4.0':['dc23',15,'沙漏里的沙能漏多久？','圆锥体积就是沙的总量。再除以每分钟漏掉的量。'],
+    '2.9':['cy21',11,'换一群人围树，几个人够？','先算一圈的长度，再换每人能围的长度。']
+  }[id];
+  if(!row)return '';
+  const [paper,no,question,hint]=row;
+  return `<details class="more sheet"><summary>${esc(question)}</summary><p>${esc(hint)}</p>
+    <a class="go" href="#review/${paper}/${no}">看这道真题${arrow}</a></details>`;
+}
 function showCard(n,sample){
   if(!/^(?:[1-9]|1[0-2])$/.test(n))return cardMap();
   const c=shortCards[+n-1],color=cardGroups.find(([,a,b])=>+n>a&&+n<=b)[3];
@@ -74,7 +93,7 @@ function showCard(n,sample){
         <a class="go" href="${byId(id)}">再看同类题${arrow}</a>
       </details>
     </article>
-    ${jointExample(id)}
+    ${jointExample(id)}${nextCardExample(id)}
     <div class="card-foot">${+n>1?back(cardUrl(+n-1),'上一张'):back('#cards','总图')}
     <a class="go" href="${+n<12?cardUrl(+n+1):'#cards'}">${+n<12?'下一张':'回总图'}${arrow}</a></div>
   </section>`;

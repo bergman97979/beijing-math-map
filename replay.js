@@ -29,7 +29,7 @@ function mapExample(id){
 function ruleStep(x){
  if(!x.topic)return '<p>这张照片缺少关键条件，暂时无法选定方法。</p>';
  const chosen=findFocus(tidy(x.query),x.topic),[i,j]=x.topic.split('.');
- const tip=chosen?.[0]===x.topic?chosen[3]:coreSteps[i][j];
+ const tip=x.move||(chosen?.[0]===x.topic?chosen[3]:coreSteps[i][j]);
  return `${trail(x.topic)}<p>${math(tip)}</p><a class="go" href="${byId(x.topic)}/${encodeURIComponent(x.query)}">看这类题的解法${arrow}</a>${cardForTopic(x.topic)}`;
 }
 function sketchGrid(cols,lines,groupsToDraw){
