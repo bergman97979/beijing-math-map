@@ -480,15 +480,20 @@ function home() {
     const area=paperOrder.filter(pid=>paperKey.includes(papers[pid].district));
     const yr=key.match(/20[12]\d/)?.[0];
     const request=q.normalize('NFKC').replace(/20[12]\d年?/g,'').trim().match(/(?:第)?(\d{1,2})(?:题|$)/)?.[1];
-    const extraPapers=paperResults(paperKey,yr,request);
-    if(extraPapers.length){results.innerHTML=rows(extraPapers);return}
-    const direct=area.filter(pid=>!yr||String(papers[pid].year)===yr).flatMap(pid=>answerMatches(pid,q,request));
-    if(direct.length){results.innerHTML=rows(direct);return}
+    const upper=/六上|上学期|第一学期|上册/.test(key);
+    const lower=/六下|下学期|第二学期|下册|毕业/.test(key);
+    const extraPapers=paperResults(paperKey,yr,request,upper?'winter':'summer');
+    const direct=upper?[]:area.filter(pid=>!yr||String(papers[pid].year)===yr).flatMap(pid=>answerMatches(pid,q,request));
+    const other=upper||lower?[]:paperResults(paperKey,yr,request,'winter');
+    if(extraPapers.length||direct.length||other.length){
+      const more=other.length&&(extraPapers.length||direct.length)?'<h2>六上 · 期末</h2>':'';
+      results.innerHTML=(extraPapers.length||direct.length?rows([...direct,...extraPapers]):'')+(other.length?more+rows(other):'');return
+    }
     if(!area.length && yr && /^20[12]\d年?$/.test(key)){
       results.innerHTML=rows(paperOrder.filter(pid=>String(papers[pid].year)===yr).map(pid=>link('#paper/'+pid,nameOf(pid)+' · '+stamp(pid))).concat(Object.entries(practicePapers).filter(([,p])=>String(p.yr)===yr).map(([k,p])=>link('#review/'+k,esc(p.title))),link('#papers','看全部原卷')));return
     }
     const place=Object.keys(papers).find(pid=>paperKey.includes(papers[pid].district)&&(!yr||String(papers[pid].year)===yr));
-    if(place&&request){
+    if(!upper&&place&&request){
       results.innerHTML=rows([`<a class="row" href="${esc(papers[place].url)}" target="_blank" rel="noopener">${nameOf(place)} · 这道题暂未收录解法，查看原卷${external}</a>`]);return
     }
     if(place&&!area.length){results.innerHTML=rows([link('#papers/'+place,nameOf(place)+' · 原卷')]);return}
@@ -685,6 +690,7 @@ function topic(i,j,query,fromMind=false,via) {
     <div class="rule"><div>${esc(guide?guide[0]:firstMoves[i][j])}</div><strong>${math(guide?guide[1]:coreSteps[i][j])}</strong></div>
     ${cardForTopic(id)}
     ${productView(id)}
+    ${['1.0','5.0'].includes(id)?shareExample():''}
     ${guide||query?`<details class="more sheet" ${showMore?'open':''}><summary>看这类题的解法</summary>${general}</details>`:''}
     <article class="example lesson">
       <div class="tag"><b>真题简述</b>${nameOf(x.paper)} · ${id==="3.8"?labelOf(x).replace("①",""):labelOf(x)}${pdf(x.paper,x.page)}</div>
@@ -705,12 +711,14 @@ const paperOrder=['cp2026','sy2026','fs2026','cp2025','dc2025','ft2025','sy2025'
 const stamp=pid=>pid==='cp2025'?'第 1–28 题':'全卷解法';
 function library(id) {
   const all=Object.keys(papers).sort((a,b)=>papers[b].year-papers[a].year || papers[a].district.localeCompare(papers[b].district,'zh'));
-  const allMetadata=[...Object.values(papers),...Object.values(practicePapers)];
+  const winter=id==='winter';
+  const allMetadata=[...Object.values(papers),...Object.values(practicePapers)].filter(p=>(p.term==='winter')===winter);
   const districts=[...new Set(allMetadata.map(p=>p.district))].sort((a,b)=>a.localeCompare(b,'zh'));
   const years=[...new Set(allMetadata.map(p=>p.year||p.yr))].sort((a,b)=>b-a);
   const options=arr=>arr.map(v=>`<option>${v}</option>`).join('');
   main.innerHTML=`<section class="narrow library focus"><h1>北京六年级数学真题</h1>
-    <div class="startpair"><a class="swap starter" href="#sample/1">试 10 道大题${arrow}</a><a class="swap second" href="#basic/0/0">试 6 道小题${arrow}</a></div>
+    <div class="terms" aria-label="选择学期"><a href="#papers" ${winter?'':'aria-current="page"'}>六下 · 毕业</a><a href="#papers/winter" ${winter?'aria-current="page"':''}>六上 · 期末</a></div>
+    ${winter?'':`<div class="startpair"><a class="swap starter" href="#sample/1">试 10 道大题${arrow}</a><a class="swap second" href="#basic/0/0">试 6 道小题${arrow}</a></div>`}
     <div class="filters">
       <select aria-label="选择地区"><option value="">全部地区</option>${options(districts)}</select>
       <select aria-label="选择年份"><option value="">全部年份</option>${options(years)}</select>
@@ -719,15 +727,15 @@ function library(id) {
   const pick=Object.hasOwn(papers,id)&&papers[id];
   if(pick){district.value=pick.district;year.value=String(pick.year)}
   function show(){
-    const matches=all.filter(pid=>(!district.value || district.value===papers[pid].district)&&(!year.value || year.value===String(papers[pid].year)));
+    const matches=winter?[]:all.filter(pid=>(!district.value || district.value===papers[pid].district)&&(!year.value || year.value===String(papers[pid].year)));
     const guided=paperOrder.filter(pid=>matches.includes(pid));
-    const extra=replayIndex(district.value,year.value);
+    const extra=replayIndex(district.value,year.value,winter);
     const plain=matches.filter(pid=>!solutions[pid]&&!['2017门头沟','2017朝阳','2022丰台','2022东城'].includes(pid));
     const title=pid=>`<b>${papers[pid].district}</b><span>${papers[pid].year} 年${papers[pid].kind}</span>`;
     document.querySelector('#list').innerHTML=matches.length||extra ?
      (guided.length?'<h2>按题号看解法</h2>'+rows(guided.map(pid=>`<div class="dual"><a class="paper" href="#paper/${pid}">${title(pid)}<small>${stamp(pid)}${arrow}</small></a>${pdf(pid)}</div>`)):'')+
      extra+(plain.length?'<h2>更多原卷</h2>'+rows(plain.map(pid=>`<a class="row paper" href="${esc(papers[pid].url)}" target="_blank" rel="noopener">${title(pid)}${external}</a>`)):'')
-      :'<p role="status">这一年还没找到这一区的整卷。</p><button type="button">看全部真题</button>';
+      :'<p role="status">这个学期暂时没有匹配的试卷。</p><button type="button">看全部真题</button>';
     const reset=main.querySelector('button');
     if(reset) reset.onclick=()=>{year.value=district.value='';show()};
   }

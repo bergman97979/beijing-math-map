@@ -605,3 +605,8 @@ summary:focus-visible{outline:3px solid #5990ff;outline-offset:3px}
  .practice-links{gap:4px}
  .practice-links a{font-size:14px}
 }
+
+.terms{display:flex;gap:4px;margin:16px 0;padding:4px;border-radius:16px;background:#e9f0f6}
+.terms a{flex:1;text-align:center;border-radius:12px;line-height:44px;font-weight:700;color:#38536c;text-decoration:none}
+.terms a[aria-current]{background:white;color:#1555ae;box-shadow:0 1px 4px #0f325423}
+.replay svg.paper-drawing{display:block;width:100%;height:auto;max-height:520px;margin:18px auto;stroke:none;stroke-width:1;fill:#182a44;overflow:visible}

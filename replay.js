@@ -1,14 +1,15 @@
 // A child can walk from one printed question to the map and back.
 // The only state is the hash. No scores or study history are stored.
-function replayIndex(district,year){
- const list=Object.entries(practicePapers).filter(([,p])=>(!district||p.district===district)&&(!year||String(p.yr)===year))
+function replayIndex(district,year,winter=false){
+ const list=Object.entries(practicePapers).filter(([,p])=>(p.term==='winter')===winter&&(!district||p.district===district)&&(!year||String(p.yr)===year))
    .sort(([,a],[,b])=>b.yr-a.yr);
  const part=(label,items)=>items.length?'<h2>'+label+'</h2>'+rows(items.map(([k,p])=>link('#review/'+k,`<span>${esc(p.title)}<small>${p.items.length} 个小问 · 选题号查方法</small></span>`))):'';
- return part('历年毕业卷',list.filter(([,p])=>p.kind.includes('毕业')))+part('指导卷和练习',list.filter(([,p])=>!p.kind.includes('毕业')));
+ if(winter)return part('按题号看解法',list);
+ return part('历年毕业卷',list.filter(([,p])=>!p.term&&p.kind.includes('毕业')))+part('指导卷和练习',list.filter(([,p])=>!p.term&&!p.kind.includes('毕业')))+part('六下节选',list.filter(([,p])=>p.term==='clip'));
 }
-function paperResults(q,year,no){
+function paperResults(q,year,no,term){
  return Object.entries(practicePapers).flatMap(([c,p])=>{
-  if(!q.includes(p.district)||!year||year!==String(p.yr))return [];
+  if((p.term==='winter')!==(term==='winter')||!q.includes(p.district)||!year||year!==String(p.yr))return [];
   if(!no)return [link('#review/'+c,esc(p.title))];
   const section=q.match(/[一二三四五六七八](?:大题)?(?:第)?\d/)?.[0][0]||'';
   const items=p.items.flatMap((x,i)=>{
@@ -48,7 +49,19 @@ function sketchGrid(cols,lines,groupsToDraw){
  }
  return pic+'</svg>';
 }
+function shareExample(here){
+ const examples=[['cy22w/26','读统计图','15 万人占 62.5%'],['dx25w/15','读文字','10 人占 25%']];
+ if(here&&!examples.some(([key])=>key===here))return '';
+ return `<details class="more sheet"><summary>同一招 · 从一部分找总数</summary><p>把同一组的人数和百分数圈在一起。总人数＝这组人数÷这组占比。</p>${rows(examples.filter(([key])=>here!==key).map(([key,title,hint])=>link('#review/'+key,`<span>${title}<small>${hint}</small></span>`)))}</details>`;
+}
+function aroundCircles(here){
+ const examples=[['sj25w/35','一排 3 个桶','上、下各一条直线'],['fs26w/36','一排圆管','每加一根，上下各多一个直径'],['sj23w/42','两排饮料罐','四条直边，四段弧合成一个圆']];
+ if(here&&!examples.some(([key])=>key===here))return '';
+ return `<details class="more sheet"><summary>同一招 · 绕一圈有多长</summary><p>沿外面走一圈。先加直边，再把弧拼成一个圆。</p>${rows(examples.filter(([key])=>here!==key).map(([key,title,hint])=>link('#review/'+key,`<span>${title}<small>${hint}</small></span>`)))}</details>`;
+}
 function replayArt(c,id){
+ const art=paperSketches[c+'/'+id];
+ if(art)return art.replace('<svg ','<svg class="paper-drawing" ');
  if(c==='cy21'||c==='dc23')return extraArt(c,id);
  if(c==='hd24'&&id==='9'){
   const fixed='<path d="M0 0V-44H66V-22Z" fill="#c3ddfa" stroke="#2155a4" stroke-width="1.7"/>';
@@ -149,7 +162,7 @@ function replay(c,n){
      if(!secs.has(head))secs.set(head,[]);
      secs.get(head).push(link(base+'/'+(i+1),`<span><b>${esc(x.id)}</b>　${math(x.query)}${x.verified===false?'<small>原图不清 · 部分待核</small>':''}</span>`));
    });
-   main.innerHTML=`<section class="narrow focus library replay">${back('#papers','全部真题')}<h1>${esc(p.title)}</h1><div class="tag">${out(p.url,'打开原卷')}${p.answer?out(p.answer,'核对来源'):''}</div><p class="note">${esc(p.info)}</p>${[...secs].map(([k,r])=>'<h2>'+esc(k)+'</h2>'+rows(r)).join('')}</section>`;
+   main.innerHTML=`<section class="narrow focus library replay">${p.term==='winter'?back('#papers/winter','六上期末'):back('#papers','全部真题')}<h1>${esc(p.title)}</h1><div class="tag">${out(p.url,p.term==='clip'?'查看题目来源':'打开原卷')}${p.answer?out(p.answer,p.term==='winter'?'看评分参考':'核对来源'):''}</div><p class="note">${esc(p.info)}</p>${[...secs].map(([k,r])=>'<h2>'+esc(k)+'</h2>'+rows(r)).join('')}</section>`;
    return;
  }
  const mark=x.max!=null?' · '+x.max+' 分':'';
@@ -159,7 +172,7 @@ function replay(c,n){
    ${back(base,p.title)}
    <h1>${esc(x.id)}　${esc(x.kind)}${mark}</h1>
    <article class="example attempt">
-    <div class="tag"><b>题目线索</b>${out(url(x.page),c==='cy17'?'原卷照片 '+x.page:'看原卷第 '+x.page+' 页')}</div>
+    <div class="tag"><b>题目线索</b>${out(x.url||url(x.page),p.term==='clip'?(x.url&&c==='fs24b'?x.source.split('。')[0]:'查看题目来源'):c==='cy17'?'原卷照片 '+x.page:'看原卷第 '+x.page+' 页')}</div>
     <p class="ask">${math(x.query)}</p>
     <div class="paperline">${bad?'原图有些字看不清，先核对出处。':'对照原卷，在纸上写。缺图或条件时，先打开原卷。'}</div>
     <details class="reveal hint"><summary>这题用哪招</summary>${ruleStep(x)}</details>
@@ -167,7 +180,8 @@ function replay(c,n){
      ${work(x.work)}${replayArt(c,x.id)}
      ${x.alternative?.length?`<details class="more"><summary>换一种写法</summary>${work(x.alternative)}</details>`:''}
      ${x.check?proof('复查',x.check):''}
-     <details class="more"><summary>${c.startsWith('cy')||c==='hd26'?'怎么给分':'核对依据'}</summary>
+     ${aroundCircles(c+'/'+selected)}${shareExample(c+'/'+selected)}
+     <details class="more"><summary>${c.startsWith('cy')||c==='hd26'||c==='hd24w'||c==='dx25w'||c==='cp26w'?'怎么给分':'核对依据'}</summary>
      ${x.note?'<p>'+esc(x.note)+'</p>':''}<p class="paperline">${esc(x.source||'')}${c==='tz24'?'。未见逐题分值。':''}</p>${p.answer?out(p.answer,'查原附答'):''}</details>
     </details>
    </article>
