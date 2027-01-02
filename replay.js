@@ -1,12 +1,5 @@
 // A child can walk from one printed question to the map and back.
 // The only state is the hash. No scores or study history are stored.
-function replayIndex(district,year,winter=false){
- const list=Object.entries(practicePapers).filter(([,p])=>(p.term==='winter')===winter&&(!district||p.district===district)&&(!year||String(p.yr)===year))
-   .sort(([,a],[,b])=>(Number(b.yr)||0)-(Number(a.yr)||0));
- const part=(label,items)=>items.length?'<h2>'+label+'</h2>'+rows(items.map(([k,p])=>link('#review/'+k,`<span>${esc(p.title)}<small>${p.items.length} 个小问 · 选题号查方法</small></span>`))):'';
- if(winter)return part('按题号看解法',list);
- return part('历年毕业卷',list.filter(([,p])=>!p.term&&p.kind.includes('毕业')))+part('指导卷和练习',list.filter(([,p])=>!p.term&&!p.kind.includes('毕业')))+part('六下节选',list.filter(([,p])=>p.term==='clip'));
-}
 function paperResults(q,year,no,term){
  return Object.entries(practicePapers).flatMap(([c,p])=>{
   if((p.term==='winter')!==(term==='winter')||!q.includes(p.district)||!year||year!==String(p.yr))return [];
@@ -14,7 +7,7 @@ function paperResults(q,year,no,term){
   const section=q.match(/[一二三四五六七八](?:大题)?(?:第)?\d/)?.[0][0]||'';
   const items=p.items.flatMap((x,i)=>{
     const n=x.id.match(/[0-9]+/);
-    return n&&+n[0]===+no&&(!section||x.id.startsWith(section))?[link('#review/'+c+'/'+(i+1),`<span>${esc(p.title)} · ${esc(x.id)}<small>${esc(x.query)}</small></span>`)]:[];
+    return n&&+n[0]===+no&&(!section||x.id.startsWith(section))?[link('#review/'+c+'/'+(i+1),`<span>${esc(p.title)} · ${esc(practiceLabel(x.id))}<small>${esc(x.query)}</small></span>`)]:[];
   });
   return items.length?items:[link('#review/'+c,esc(p.title)+' · 从题单选择')];
  });
@@ -181,6 +174,7 @@ function replayArt(c,id){
 }
 // Local feedback only. A correct number does not certify the written reasoning.
 const replayAnswers={
+ 'tz23w/一3':['120','元',{'76.8':'96 元已经是打折后的钱。原价应比它高。'}],
  'ftOld/一10':['10','厘米',{'5':'5 是一个小正方形的边长。两个并排有多长？'}],
  'ftOld/八1':['46','毫米',{'45':'看十分位，最后才四舍五入。','6.29':'去年是整体，应该比今年大。'}],
  'ftOld/八2':['4200','300',{'3900':'这是两者之差。题目问“各”，要写两个数。'}],
@@ -213,52 +207,10 @@ function wireReplayInput(k,x){
   const valid=a.map((v,i)=>v.includes('%')&&(data[1]!=='%'||!/^\d+(?:\.\d+)?%$/.test(v))?null:equalNumber(v,data[i]));
   const ok=valid.every(t=>t===true);
   fb.className=ok?'feedback ok':'feedback warn';
-  if(ok){hint.open=false;fb.textContent='结果正确。'+x.check;return}
+  if(ok){hint.open=false;fb.textContent='结果正确。'+(x.check||(k==='tz23w/一3'?'120 × 80% ＝ 96（元），正好是实付的钱。':''));return}
   const note=Object.entries(data[2]).find(([v])=>a.some(t=>equalNumber(t,v)));
   const flip=a.length===2&&a.every((v,i)=>equalNumber(v,data[1-i]));
   fb.textContent=note?.[1]||(flip?'两个数对了，铁路和民航填反了。':valid.some(v=>v==null)?(a.length===2?'两个空都要填数字。':'填数字就好，单位已经写在旁边。'):'先核对第一步，再算一次。');
   hint.open=true;
  };
-}
-function replay(c,n){
- const p=practicePapers[c],base='#review/'+c;
- const selected=Number(n),x=p.items[selected-1];
- const out=(url,title)=>`<a class="pdf" href="${esc(url)}" rel="noopener" target="_blank">${esc(title)}${external}</a>`;
- const url=page=>p.url+(/\.pdf$/i.test(p.url)&&page?'#page='+page:'');
- if(!x||!/^[1-9]\d?$/.test(n)){
-   const secs=new Map();
-   p.items.forEach((x,i)=>{
-     const s=x.id.match(/^[一二三四五六七八]/)?.[0];
-     const head=s?s+' · '+x.kind:x.kind;
-     if(!secs.has(head))secs.set(head,[]);
-     secs.get(head).push(link(base+'/'+(i+1),`<span><b>${esc(x.id)}</b>　${math(x.query)}${x.verified===false?'<small>条件待核</small>':''}</span>`));
-   });
-   main.innerHTML=`<section class="narrow focus library replay">${p.term==='winter'?back('#papers/winter','六上期末'):back('#papers','全部真题')}<h1>${esc(p.title)}</h1><div class="tag">${out(p.url,p.term==='clip'?'查看题目来源':'打开原卷')}${p.answer?out(p.answer,p.term==='winter'?'看评分参考':'核对来源'):''}</div><p class="note">${esc(p.info)}</p>${[...secs].map(([k,r])=>'<h2>'+esc(k)+'</h2>'+rows(r)).join('')}</section>`;
-   return;
- }
- const mark=x.max!=null?' · '+x.max+' 分':'';
- const bad=x.verified===false;
-
- main.innerHTML=`<section class="narrow focus replay t${x.topic?.[0]||0}">
-   ${back(base,p.title)}
-   <h1>${esc(x.id)}　${esc(x.kind)}${mark}</h1>
-   <article class="example attempt">
-    <div class="tag"><b>题目线索</b>${out(x.url||url(x.page),p.term==='clip'?(x.url&&c==='fs24b'?x.source.split('。')[0]:'查看题目来源'):c==='cy17'?'原卷照片 '+x.page:'看原卷第 '+x.page+' 页')}</div>
-    <p class="ask">${math(x.query)}</p>
-    <div class="paperline">${bad?'有条件需要核实，先对照原卷。':'对照原卷，在纸上写。缺图或条件时，先打开原卷。'}</div>
-    ${replayInput(c+'/'+x.id)}
-    <details class="reveal hint"><summary>${x.first?"只看第一步":"这题用哪招"}</summary>${ruleStep(x)}</details>
-    <details class="reveal solution"><summary>${bad?'查看能确定的部分':'看卷面写法'}</summary>
-     ${x.why?`<p class="pick-why">${math(x.why)}</p>`:''}
-     ${work(x.work)}${replayArt(c,x.id)}
-     ${x.check?proof('复查',x.check):''}
-     ${x.alternative?.length?`<details class="more"><summary>换一种写法</summary>${work(x.alternative)}</details>`:''}
-     ${aroundCircles(c+'/'+selected)}${shareExample(c+'/'+selected)}
-     <details class="more"><summary>${c.startsWith('cy')||c==='hd26'||c==='hd24w'||c==='dx25w'||c==='cp26w'?'怎么给分':'核对依据'}</summary>
-     ${x.note?'<p>'+esc(x.note)+'</p>':''}<p class="paperline">${esc(x.source||'')}${c==='tz24'?'。未见逐题分值。':''}</p>${p.answer?out(p.answer,'查原附答'):''}</details>
-    </details>
-   </article>
-   <div class="pager">${selected>1?`<a class="go" href="${base}/${selected-1}">‹ 上一问</a>`:`<a class="go" href="${base}">选题号</a>`}<a class="go onward" href="${selected<p.items.length?base+'/'+(selected+1):base}">${selected<p.items.length?'下一问':'回到题单'}${arrow}</a></div>
-  </section>`;
- wireReplayInput(c+'/'+x.id,x);
 }
