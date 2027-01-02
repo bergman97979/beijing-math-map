@@ -19,14 +19,14 @@ const returnUrl=to=>to+'?from='+encodeURIComponent(location.hash.slice(1)||'map'
 function arrived(){
  const raw=htmlDecode(location.hash.split('?from=')[1]);
  // Only accept an internal return address. Do not store visits or answers.
- return /^(?:map|mind|forms|search|topic|papers|review|paper|case)(?:\/|$)/.test(raw)&&raw.length<2700&&!/[<>"'\s]/.test(raw)?'#'+raw:'';
+ return /^(?:map|mind|forms|search|topic|papers|review|paper|case|solve)(?:\/|$)/.test(raw)&&raw.length<2700&&!/[<>"'\s]/.test(raw)?'#'+raw:'';
 }
 function backTo(fallback,word){
  const prev=arrived();
  if(!prev)return back(fallback,word);
  const key=prev.slice(1).split(/[/?]/)[0];
  if(/^#(?:paper|review)\/[^/?]+(?:\?|$)/.test(prev))return back(prev,'选题号');
- return back(prev,({map:'首页',forms:'题型地图',mind:'思维导图',topic:'返回解法',case:'返回解法',papers:'试卷索引',search:'搜索结果',review:'返回题目',paper:'返回题目'})[key]);
+ return back(prev,({map:'首页',forms:'题型地图',mind:'思维导图',topic:'返回解法',case:'返回解法',solve:'返回步骤',papers:'试卷索引',search:'搜索结果',review:'返回题目',paper:'返回题目'})[key]);
 }
 function findBox(){
  return `<form class="find-box" role="search" autocomplete="off">${lens}<input id="q" type="search" maxlength="180" placeholder="输入题里的词，如打折、圆柱" aria-label="输入题里的词，或区、年份和题号"><button type="submit">查一查</button></form>
@@ -73,7 +73,13 @@ function bindFinder(origin){
   const index=exact.length?'':matchingPapers(q,key);
   const partial=exact.length?rows(exact.map(x=>selectLine('#'+x.route+'?from='+encodeURIComponent(where.slice(1)),noHead(x.text,68),x.source))):'';
   const byTopic=types.length?rows(types.slice(0,3))+(types.length>3?`<details class="more"><summary>更多题型</summary>${rows(types.slice(3))}</details>`:''):'';
-  if(partial)results.innerHTML='<h2>你找的是这道题吗？</h2>'+partial+(byTopic?'<h2>看同类题的解法</h2>'+byTopic:'');
+  const shortcut=index?'':shortcutResult(q,exact,where);
+  const ask=shortcut||index||exact.some(x=>tidy(q)===tidy(x.text))?'':relationLinks(q,where);
+  if(shortcut||ask){
+   const rest=partial+byTopic;
+   results.innerHTML=`${ask||'<div class="top-match">'+shortcut+'</div>'}${rest?`<details class="more"><summary>找其他解法或真题</summary>${rest}</details>`:''}`;
+  }
+  else if(partial)results.innerHTML='<h2>你找的是这道题吗？</h2>'+partial+(byTopic?'<h2>看同类题的解法</h2>'+byTopic:'');
   else if(index)results.innerHTML=index;
   else results.innerHTML=byTopic||'<p role="status">没找到。只写题里的两个词试试，比如“圆柱 水深”。</p><a class="jump" href="#mind">从导图找 ›</a>';
   // Match the search return path, including when starting from the mind map.
@@ -89,7 +95,8 @@ function bindFinder(origin){
   if(!input.value.trim()){input.focus();input.placeholder='试试输入“打折”';return}
   filter();input.blur();
   const hits=results.querySelectorAll('.row');
-  if(hits.length===1||results.firstElementChild?.tagName==='H2'&&results.querySelectorAll('.rows:first-of-type a').length===1)hits[0]?.click();
+  if(results.querySelector('.clarify')){hits[0]?.focus();return}
+  if(results.querySelector('.top-match')||hits.length===1||results.firstElementChild?.tagName==='H2'&&results.querySelectorAll('.rows:first-of-type a').length===1)hits[0]?.click();
   else hits[0]?.focus();
  };
  filter();
@@ -411,6 +418,7 @@ function oneLesson(id,raw,fromMind){
  const aid=id==='3.2'?circleAid():'';
  const more=opts?`<div class="choice-line">${opts.map(([n],l)=>`<button type="button" data-choice="${l}" aria-pressed="${pick===l}">${n}</button>`).join('')}</div>`:'';
  inside(`${backTo(origin,label)}<h1>${esc(t.name)}</h1>
+ ${!query||[tidy(t.name),'圆','分数','扇形图','按比分配'].includes(key)?relatedShortcuts(id):''}
  <div class="rule29">${guide&&key?`<b>${math(guide[0])}</b><p>${math(guide[1])}</p>`:math(lessonStarts[i][j])}${aid}</div>
  ${more}<div class="lesson-sample"></div>${next}`,'reading');
  const host=main.querySelector('.lesson-sample');
@@ -436,6 +444,9 @@ function oneLesson(id,raw,fromMind){
 }
 function studentPage(){
  const [path,params]=location.hash.slice(1).split('?'),[page,i,j,v]=path.split('/');
+ if(page==='solve'&&Object.hasOwn(shortcuts,i)){
+  shortcutView(i,htmlDecode(j).slice(0,180));return 'mind';
+ }
  if(!page||page==='map'||page==='start'&&!i||page==='search'){
   if(page==='search'&&params==='mind'){mindPage();return 'mind'}
   home();return 'home';

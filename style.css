@@ -851,3 +851,22 @@ main{padding:0 28px 72px}
  .learn .exercise .check{display:block}
  .learn .exercise .check b{margin-right:8px}
 }
+
+/* Start with the conditions the pupil sees on paper. */
+#results .top-match .rows{border-color:#77b9ae}
+#results .top-match .row{background:#f0fcf8;color:#0a675f}
+#results .top-match small{font-size:16px;color:#1e4550}
+.learn .cluePath{margin:12px 0 0;font-size:14px;color:#486477}
+.clueAsk{color:#425e72;line-height:1.7;margin:4px 0 17px}
+.learn .exercise.clue{margin:16px 0 0}
+.clueFirst{margin:0 0 17px}
+.clueFirst b{font-size:16px;color:#0a7368}
+.clueFirst p{font-size:20px;line-height:1.6;margin:6px 0 0;font-weight:570}
+.cluePic{width:100%;height:auto;max-width:360px;display:block;margin:4px auto 20px}
+.shortcut-links{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.shortcut-links a{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;min-height:44px;gap:4px;background:white;border:1px solid #bcd4d8;border-radius:14px;font-size:16px;font-weight:530;color:#0c685f}
+.shortcut-links svg{width:15px;height:16px}
+@media(max-width:480px){.clueFirst p{font-size:18px}.shortcut-links a{font-size:15px;padding:9px 11px}.learn .exercise.clue{padding:18px 16px 3px}}
+.learn .piTip{font-size:16px;color:#275678;line-height:1.6;background:#eff6ff;padding:11px 15px;border-radius:12px;margin-bottom:14px}
+#results .clarify h2{font-size:19px;color:#16445b;margin:15px 0 10px}
+#results .clarify .row{color:#0d695f;font-weight:590}
