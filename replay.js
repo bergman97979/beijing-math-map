@@ -2,7 +2,7 @@
 // The only state is the hash. No scores or study history are stored.
 function replayIndex(district,year,winter=false){
  const list=Object.entries(practicePapers).filter(([,p])=>(p.term==='winter')===winter&&(!district||p.district===district)&&(!year||String(p.yr)===year))
-   .sort(([,a],[,b])=>b.yr-a.yr);
+   .sort(([,a],[,b])=>(Number(b.yr)||0)-(Number(a.yr)||0));
  const part=(label,items)=>items.length?'<h2>'+label+'</h2>'+rows(items.map(([k,p])=>link('#review/'+k,`<span>${esc(p.title)}<small>${p.items.length} 个小问 · 选题号查方法</small></span>`))):'';
  if(winter)return part('按题号看解法',list);
  return part('历年毕业卷',list.filter(([,p])=>!p.term&&p.kind.includes('毕业')))+part('指导卷和练习',list.filter(([,p])=>!p.term&&!p.kind.includes('毕业')))+part('六下节选',list.filter(([,p])=>p.term==='clip'));
@@ -30,7 +30,7 @@ function mapExample(id){
 function ruleStep(x){
  if(!x.topic)return '<p>这张照片缺少关键条件，暂时无法选定方法。</p>';
  const chosen=findFocus(tidy(x.query),x.topic),[i,j]=x.topic.split('.');
- const tip=x.move||(chosen?.[0]===x.topic?chosen[3]:coreSteps[i][j]);
+ const tip=x.first||x.move||(chosen?.[0]===x.topic?chosen[3]:coreSteps[i][j]);
  return `${trail(x.topic)}<p>${math(tip)}</p><a class="go" href="${byId(x.topic)}/${encodeURIComponent(x.query)}">看这类题的解法${arrow}</a>${cardForTopic(x.topic)}`;
 }
 function sketchGrid(cols,lines,groupsToDraw){
@@ -59,7 +59,37 @@ function aroundCircles(here){
  if(here&&!examples.some(([key])=>key===here))return '';
  return `<details class="more sheet"><summary>同一招 · 绕一圈有多长</summary><p>沿外面走一圈。先加直边，再把弧拼成一个圆。</p>${rows(examples.filter(([key])=>here!==key).map(([key,title,hint])=>link('#review/'+key,`<span>${title}<small>${hint}</small></span>`)))}</details>`;
 }
+function reassembledCircle(){
+ // Alternate 24 equal sectors. Each long edge contains 12 equal arcs.
+ const r=78,a=r*Math.sin(Math.PI/24),h=r*Math.cos(Math.PI/24);
+ let pieces='';
+ for(let i=0;i<24;i++){
+  const y=i%2?0:h;
+  pieces+=`<path d="M${i*a} ${y}A${r} ${r} 0 0 ${i%2} ${(i+2)*a} ${y}L${(i+1)*a} ${h-y}Z" fill="${i%2?'#cddfff':'#b0eee0'}"/>`;
+ }
+ return `<svg class="paper-drawing" role="img" aria-label="圆等分成二十四个扇形，交错排列。下方十二段弧合起来长十二点五六厘米，约等于拼成的长方形的底。高接近半径。" viewBox="0 0 332 156">
+ <g transform="translate(14 28)" stroke="#315a92" stroke-width=".9" stroke-linejoin="round">${pieces}
+ <path d="M0 85v7H${24*a}v-7" fill="none" stroke="#087665" stroke-width="2"/>
+ <path d="M263 0h8m-4 0V${h}m-4 0h8" fill="none" stroke-width="1.4"/></g>
+ <g font-size="14" text-anchor="middle" fill="#244679"><text x="143" y="16">上边也是半个圆周</text><text x="306" y="63">约为</text><text x="306" y="82">半径</text><text x="137" y="142" fill="#086c60">下边的弧合起来长 12.56 厘米</text></g></svg>`;
+}
 function replayArt(c,id){
+ if(c==='sy17pick'&&id==='一7')return cutGuide('七巧板',true);
+ if(c==='sy17pick'&&id==='一6')return `<svg class="paper-drawing" viewBox="0 0 300 122" role="img" aria-label="D 选项沿水平中线对折，第一行和第三行重合"><path fill="#b6dfef" d="M91 8h35v35h35v35h-35v35H91Z"/><path fill="none" stroke="#37536b" d="M91 8h105v105H91ZM126 8v105M161 8v105M91 43h105M91 78h105"/><path d="M64 60.5H218" stroke="#e65a20" stroke-width="2" stroke-dasharray="5 2"/><text x="225" y="66" fill="#9c4300" font-size="14">对折</text></svg>`;
+ if(c==='ftOld'&&id==='四'){
+  const pts=[3.06,2.80,3.12,3.20,3.46,4.26].map((v,i)=>[38+52*i,168-v*30]);
+  return `<svg class="paper-drawing" role="img" aria-label="2001年补点2.80，连接2000和2002年的两个点" viewBox="0 0 325 201">
+   <g font-size="11" fill="#264466">${Array.from({length:11},(_,i)=>`<path d="M35 ${168-15*i}H295" stroke="#d5dfeb"/><text x="10" y="${172-15*i}">${i/2}</text>`).join('')}<text x="7" y="10">元</text>
+   <path d="M${pts.slice(2).join('L')}" fill="none" stroke="#315598" stroke-width="2"/>
+   <path d="M${pts.slice(0,3).join('L')}" fill="none" stroke="#087665" stroke-width="3"/>
+   ${pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===1?4:3}" fill="${i===1?'#087665':'#315598'}"/><text x="${x}" y="186" text-anchor="middle">${2000+i}</text>`).join('')}<text x="90" y="101" text-anchor="middle" fill="#087665" font-size="13">2.80</text><text x="307" y="186">年</text></g></svg>`;
+ }
+ if(c==='ftOld'&&id==='一10')return `<svg class="paper-drawing" viewBox="0 0 330 138" role="img" aria-label="沿两条对角线剪成四片，再将两片一组拼成两个正方形"><g transform="translate(4 11)" stroke="#244368" stroke-width="1.3">
+ <path d="M0 0H112V112H0Z" fill="#9fdccd"/><path d="M0 0L112 112V0L0 112Z" fill="#cddfff" fill-rule="evenodd"/><path d="M118 56H147l-6 -5m6 5l-6 5" fill="none"/>
+ <path d="M154 16h160v80H154Z" fill="#9fdccd"/><path d="M154 16h80v80ZM234 16h80v80Z" fill="#cddfff"/></g>
+ <g text-anchor="middle" font-size="13" fill="#223d61"><text x="198" y="125">5 厘米</text><text x="278" y="125">5 厘米</text></g></svg>`;
+
+ if(c==='yq23w'&&id==='二14')return reassembledCircle();
  const art=paperSketches[c+'/'+id];
  if(art)return art.replace('<svg ','<svg class="paper-drawing" ');
  if(c==='cy21'||c==='dc23')return extraArt(c,id);
@@ -149,6 +179,47 @@ function replayArt(c,id){
  if(c==='mt17'&&id==='六')return '<div class="rectangle"><b>5 厘米</b><span>2 厘米</span></div>';
  return '';
 }
+// Local feedback only. A correct number does not certify the written reasoning.
+const replayAnswers={
+ 'ftOld/一10':['10','厘米',{'5':'5 是一个小正方形的边长。两个并排有多长？'}],
+ 'ftOld/八1':['46','毫米',{'45':'看十分位，最后才四舍五入。','6.29':'去年是整体，应该比今年大。'}],
+ 'ftOld/八2':['4200','300',{'3900':'这是两者之差。题目问“各”，要写两个数。'}],
+ 'ftOld/八3':['1835.1','亿元',{'203.9':'你算出的是省下的投资，还要从原计划里减去它。'}],
+ 'ftOld/八5':['37','元',{'36':'最后一千米要加收一半的单价。','39':'过了 15 千米，只把最后一段加价。'}],
+ 'yq23w/二14':['50.24','平方厘米',{'4':'已经求出了半径，还要算面积。','12.56':'半个圆周长是底边，还要乘高。'}],
+ 'yq23w/五30':['180','元',{'31.76':'27 元是省下的钱，对应 15%。','153':'这是折后价，再加回省下的 27 元。'}],
+ 'cy22w/五22':['320','平方米',{'160':'你求出了一份。黄瓜占两份。'}],
+ 'hd24w/五21':['450','克',{'150':'这是 1 份，酸梅膏有 3 份。','1050':'这是水的质量。看清问的是哪一种。'}],
+ 'hd24w/五22':['60','%',{'160':'这是现在占原来的百分比。先减去原来的 100%。','0.6':'已经算出了小数。框后有百分号，请填百分数前面的数字。'}],
+ 'fs26w/五24':['40','次',{'240':'这是猫的心跳次数。再看大象是猫的几分之几。'}],
+ 'ys22w/五30①':['150','人',{'3':'求的是全体人数，应该多于选羽毛球的人数。'}]
+};
+function replayInput(k){
+ const data=replayAnswers[k];
+ if(!data)return '';
+ if(k!=='ftOld/八2')return entryBox('verify',data[0],data[1]);
+ return `<form class="entry pair-answer" autocomplete="off">
+   ${['铁路','民航'].map(t=>`<label>${t}<input type="text" inputmode="decimal" maxlength="36" aria-label="${t}，单位万人次">万人次</label>`).join('')}
+   <button>核对两个数</button><div class="feedback" role="status"></div></form>`;
+}
+function wireReplayInput(k,x){
+ const f=main.querySelector('.entry');
+ if(!f)return;
+ const fb=f.querySelector('.feedback'),hint=main.querySelector('.hint'),data=replayAnswers[k];
+ f.oninput=()=>{fb.textContent='';fb.className='feedback'};
+ f.onsubmit=e=>{
+  e.preventDefault();
+  const a=Array.from(f.querySelectorAll('input'),el=>el.value.normalize('NFKC').trim());
+  const valid=a.map((v,i)=>v.includes('%')&&(data[1]!=='%'||!/^\d+(?:\.\d+)?%$/.test(v))?null:equalNumber(v,data[i]));
+  const ok=valid.every(t=>t===true);
+  fb.className=ok?'feedback ok':'feedback warn';
+  if(ok){hint.open=false;fb.textContent='结果正确。'+x.check;return}
+  const note=Object.entries(data[2]).find(([v])=>a.some(t=>equalNumber(t,v)));
+  const flip=a.length===2&&a.every((v,i)=>equalNumber(v,data[1-i]));
+  fb.textContent=note?.[1]||(flip?'两个数对了，铁路和民航填反了。':valid.some(v=>v==null)?(a.length===2?'两个空都要填数字。':'填数字就好，单位已经写在旁边。'):'先核对第一步，再算一次。');
+  hint.open=true;
+ };
+}
 function replay(c,n){
  const p=practicePapers[c],base='#review/'+c;
  const selected=Number(n),x=p.items[selected-1];
@@ -160,7 +231,7 @@ function replay(c,n){
      const s=x.id.match(/^[一二三四五六七八]/)?.[0];
      const head=s?s+' · '+x.kind:x.kind;
      if(!secs.has(head))secs.set(head,[]);
-     secs.get(head).push(link(base+'/'+(i+1),`<span><b>${esc(x.id)}</b>　${math(x.query)}${x.verified===false?'<small>原图不清 · 部分待核</small>':''}</span>`));
+     secs.get(head).push(link(base+'/'+(i+1),`<span><b>${esc(x.id)}</b>　${math(x.query)}${x.verified===false?'<small>条件待核</small>':''}</span>`));
    });
    main.innerHTML=`<section class="narrow focus library replay">${p.term==='winter'?back('#papers/winter','六上期末'):back('#papers','全部真题')}<h1>${esc(p.title)}</h1><div class="tag">${out(p.url,p.term==='clip'?'查看题目来源':'打开原卷')}${p.answer?out(p.answer,p.term==='winter'?'看评分参考':'核对来源'):''}</div><p class="note">${esc(p.info)}</p>${[...secs].map(([k,r])=>'<h2>'+esc(k)+'</h2>'+rows(r)).join('')}</section>`;
    return;
@@ -174,12 +245,14 @@ function replay(c,n){
    <article class="example attempt">
     <div class="tag"><b>题目线索</b>${out(x.url||url(x.page),p.term==='clip'?(x.url&&c==='fs24b'?x.source.split('。')[0]:'查看题目来源'):c==='cy17'?'原卷照片 '+x.page:'看原卷第 '+x.page+' 页')}</div>
     <p class="ask">${math(x.query)}</p>
-    <div class="paperline">${bad?'原图有些字看不清，先核对出处。':'对照原卷，在纸上写。缺图或条件时，先打开原卷。'}</div>
-    <details class="reveal hint"><summary>这题用哪招</summary>${ruleStep(x)}</details>
+    <div class="paperline">${bad?'有条件需要核实，先对照原卷。':'对照原卷，在纸上写。缺图或条件时，先打开原卷。'}</div>
+    ${replayInput(c+'/'+x.id)}
+    <details class="reveal hint"><summary>${x.first?"只看第一步":"这题用哪招"}</summary>${ruleStep(x)}</details>
     <details class="reveal solution"><summary>${bad?'查看能确定的部分':'看卷面写法'}</summary>
+     ${x.why?`<p class="pick-why">${math(x.why)}</p>`:''}
      ${work(x.work)}${replayArt(c,x.id)}
-     ${x.alternative?.length?`<details class="more"><summary>换一种写法</summary>${work(x.alternative)}</details>`:''}
      ${x.check?proof('复查',x.check):''}
+     ${x.alternative?.length?`<details class="more"><summary>换一种写法</summary>${work(x.alternative)}</details>`:''}
      ${aroundCircles(c+'/'+selected)}${shareExample(c+'/'+selected)}
      <details class="more"><summary>${c.startsWith('cy')||c==='hd26'||c==='hd24w'||c==='dx25w'||c==='cp26w'?'怎么给分':'核对依据'}</summary>
      ${x.note?'<p>'+esc(x.note)+'</p>':''}<p class="paperline">${esc(x.source||'')}${c==='tz24'?'。未见逐题分值。':''}</p>${p.answer?out(p.answer,'查原附答'):''}</details>
@@ -187,4 +260,5 @@ function replay(c,n){
    </article>
    <div class="pager">${selected>1?`<a class="go" href="${base}/${selected-1}">‹ 上一问</a>`:`<a class="go" href="${base}">选题号</a>`}<a class="go onward" href="${selected<p.items.length?base+'/'+(selected+1):base}">${selected<p.items.length?'下一问':'回到题单'}${arrow}</a></div>
   </section>`;
+ wireReplayInput(c+'/'+x.id,x);
 }

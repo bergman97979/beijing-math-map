@@ -610,3 +610,19 @@ summary:focus-visible{outline:3px solid #5990ff;outline-offset:3px}
 .terms a{flex:1;text-align:center;border-radius:12px;line-height:44px;font-weight:700;color:#38536c;text-decoration:none}
 .terms a[aria-current]{background:white;color:#1555ae;box-shadow:0 1px 4px #0f325423}
 .replay svg.paper-drawing{display:block;width:100%;height:auto;max-height:520px;margin:18px auto;stroke:none;stroke-width:1;fill:#182a44;overflow:visible}
+
+.product .example{margin:20px auto 0;text-align:left;background:white}
+.product .example p{color:#233c5c;font-weight:500}
+.product .example .blank-sum{font-size:21px;text-align:center;color:#174994;font-weight:700;letter-spacing:.02em}
+.product .example .equation,.product .equation{font-weight:700;color:#064a42;font-size:19px;overflow-wrap:anywhere}
+.product .example small{margin-bottom:12px;color:#186454}
+.product .go{margin-top:10px}
+.product .factors button{overflow-wrap:anywhere}
+.pick-why{padding:8px 14px;background:#eef5ff;border-radius:10px;color:#254873;line-height:1.7}
+.fold-pieces,.sheet svg.paper-drawing{display:block;width:100%;height:auto;max-width:355px;margin:14px auto;stroke:none;stroke-width:1;fill:#182a44}
+@media(max-width:400px){.product .example{padding:15px 12px}.product .factors button{font-size:15px}.product .example .equation{font-size:17px}}
+
+.pair-answer label{display:flex;align-items:center;gap:12px;margin:8px 0;color:#203b5c;font-weight:600}
+.pair-answer label input{min-width:0;flex:1;border:1px solid #a1b6d4;border-radius:12px;font:inherit;font-size:18px;padding:10px;width:6em}
+.pair-answer button{background:#2059b6;color:white;min-height:44px;padding:10px 18px;border:0;border-radius:12px;font:inherit;font-weight:650;cursor:pointer}
+.replay .entry{margin-top:16px}

@@ -566,12 +566,21 @@ function group(i) {
 function method(i) {
   const t=methods[i];
   main.dataset.view='short';
+  if(+i===0){
+    main.innerHTML=`<section class="narrow focus t1">${back('#map','一招解多题')}
+      <h1>${sketch(0)}${t.title}</h1>${productView('1.0',true)}
+      <details class="more sheet"><summary>题里给的是省下的钱呢？</summary>
+        <p>先算省下的占几成，再用省下的钱除以这个比例。</p>
+        <a class="go" href="#review/yq23w/39">八五折便宜 27 元${arrow}</a></details>
+      </section>`;
+    return;
+  }
   main.innerHTML=`<section class="narrow focus t${[1,5,2,0,4,3][i]}">
     ${back('#map','一招解多题')}
     <h1>${sketch(i)}${t.title}</h1>
-    ${+i===0?productView('1.0',true):`<div class="rule"><div>${t.cue}</div><strong>${t.rule}</strong></div>`}
-    <h2 class="modelQuestion">${+i===0?'这三题都在求整体':'先口头列式，再揭开答案'}</h2>
-    <div class="relatedFact"></div><div class="wholeCases">
+    <div class="rule"><div>${t.cue}</div><strong>${t.rule}</strong></div>
+    <h2>先口头列式，再揭开答案</h2>
+    <div>
     ${t.cases.map(([tag,q,a,id],n)=>{
       const x=lessons[id], [pid,no]=x?[x.paper,x.no]:id.split('/');
       return `<article class="example">
@@ -676,7 +685,7 @@ function topic(i,j,query,fromMind=false,via) {
       return [link(partURL(ref),`<span>${esc(title)}<small>${partName(ref)} · ${esc(ways[ref][0])}</small></span>`)];
     })));
   const model=location.hash.split('/')[4];
-  const from=via?back('#method/'+via+(via==='0'&&/^[1-6]$/.test(model)?'/'+model:''),methods[via].title):fromMind?back('#mind/'+i,g.name+'导图'):query?back('#search/'+query,'搜索结果'):back('#group/'+i,g.name);
+  const from=via?back('#method/'+via+(via==='0'&&/^[1-7]$/.test(model)?'/'+model:''),methods[via].title):fromMind?back('#mind/'+i,g.name+'导图'):query?back('#search/'+query,'搜索结果'):back('#group/'+i,g.name);
   const prompt=figure(id,false),answer=id==='3.8'?figure('cp2025/14①',true):figure(id,true);
   const guide=guideFor(id,key);
   const options=browseRules.filter(r=>r[0]===id && (!key || r!==findFocus(key,id)));
@@ -690,6 +699,7 @@ function topic(i,j,query,fromMind=false,via) {
     <div class="rule"><div>${esc(guide?guide[0]:firstMoves[i][j])}</div><strong>${math(guide?guide[1]:coreSteps[i][j])}</strong></div>
     ${cardForTopic(id)}
     ${productView(id)}
+    ${id==='3.8'?cutGuide(key):''}
     ${['1.0','5.0'].includes(id)?shareExample():''}
     ${guide||query?`<details class="more sheet" ${showMore?'open':''}><summary>看这类题的解法</summary>${general}</details>`:''}
     <article class="example lesson">
@@ -714,7 +724,7 @@ function library(id) {
   const winter=id==='winter';
   const allMetadata=[...Object.values(papers),...Object.values(practicePapers)].filter(p=>(p.term==='winter')===winter);
   const districts=[...new Set(allMetadata.map(p=>p.district))].sort((a,b)=>a.localeCompare(b,'zh'));
-  const years=[...new Set(allMetadata.map(p=>p.year||p.yr))].sort((a,b)=>b-a);
+  const years=[...new Set(allMetadata.map(p=>p.year||p.yr))].sort((a,b)=>(Number(b)||0)-(Number(a)||0));
   const options=arr=>arr.map(v=>`<option>${v}</option>`).join('');
   main.innerHTML=`<section class="narrow library focus"><h1>北京六年级数学真题</h1>
     <div class="terms" aria-label="选择学期"><a href="#papers" ${winter?'':'aria-current="page"'}>六下 · 毕业</a><a href="#papers/winter" ${winter?'aria-current="page"':''}>六上 · 期末</a></div>
@@ -1078,7 +1088,7 @@ function render(){
   else if(route==='topic' && /^\d+$/.test(i) && /^\d+$/.test(j) && groups[i]?.topics[j]) topic(i,j,q,false,via);
   else home();
   wireProducts();
-  if(route==='method'&&i==='0'&&/^[1-6]$/.test(j)){
+  if(route==='method'&&i==='0'&&/^[1-7]$/.test(j)){
     const menu=main.querySelector('.product select');
     menu.value=j;
     menu.onchange();
